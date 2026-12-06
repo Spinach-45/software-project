@@ -1,40 +1,151 @@
+
 @extends('layouts.app')
 
 @section('title', $room->name)
 
 @push('head')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"
+    >
+
+    <style>
+        .panorama {
+            width: 100%;
+            height: 450px;
+            margin-top: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #e5e7eb;
+        }
+
+        .room-info {
+            margin-bottom: 25px;
+        }
+
+        .panorama-error {
+            color: red;
+            margin-top: 10px;
+        }
+    </style>
 @endpush
 
 @section('content')
+
+    @php
+        // Contoh M102 akan mengambil nombor 102
+        $roomNumber = preg_replace('/\D+/', '', (string) $room->code);
+
+        // Nama gambar berdasarkan nombor bilik
+        $panoramaPath = $roomNumber
+            ? 'images/panoramas/' . $roomNumber . 'panorama.webp'
+            : null;
+
+        // Periksa kewujudan gambar
+        $panoramaExists = $panoramaPath
+            && file_exists(public_path($panoramaPath));
+    @endphp
+
     <h1>{{ $room->code }} {{ $room->name }}</h1>
-    <dl class="info">
-        <dt>樓層</dt><dd>{{ $room->floor ?? '—' }}</dd>
-        <dt>類型</dt><dd>{{ $room->type ?? '—' }}</dd>
-        <dt>容納人數</dt><dd>{{ $room->capacity ?? '—' }}</dd>
-        <dt>設備</dt><dd>{{ $room->equipment ?? '—' }}</dd>
-        <dt>說明</dt><dd>{{ $room->description ?? '—' }}</dd>
-    </dl>
+
+    <div class="room-info">
+        <dl class="info">
+            <dt>樓層</dt>
+            <dd>{{ $room->floor ?? '—' }}</dd>
+
+            <dt>類型</dt>
+            <dd>{{ $room->type ?? '—' }}</dd>
+
+            <dt>容納人數</dt>
+            <dd>{{ $room->capacity ?? '—' }}</dd>
+
+            <dt>設備</dt>
+            <dd>{{ $room->equipment ?? '—' }}</dd>
+
+            <dt>說明</dt>
+            <dd>{{ $room->description ?? '—' }}</dd>
+        </dl>
+    </div>
 
     <h2>360 全景照片</h2>
-    @if ($room->panorama_path)
+
+    @if ($panoramaExists)
         <div id="panorama" class="panorama"></div>
+
+        <p id="panorama-error" class="panorama-error" hidden>
+            全景照片載入失敗，請檢查圖片格式。
+        </p>
     @else
-        <p class="muted">尚未上傳全景照片。</p>
+        <p class="muted">
+            尚未找到此教室的全景照片。
+        </p>
     @endif
 
-    {{-- TODO(模組一)：顯示這間教室在平面圖上的位置；完整款可加上「預約這間教室」按鈕 --}}
 @endsection
 
 @push('scripts')
-    @if ($room->panorama_path)
+
+    @if ($panoramaExists)
+
         <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+
         <script>
-            pannellum.viewer('panorama', {
-                type: 'equirectangular',
-                panorama: @json(asset($room->panorama_path)),
-                autoLoad: true
-            });
+            (function () {
+                const panoramaElement =
+                    document.getElementById('panorama');
+
+                const errorElement =
+                    document.getElementById('panorama-error');
+
+                function initializePanorama() {
+
+                    if (typeof pannellum === 'undefined') {
+                        errorElement.hidden = false;
+                        errorElement.textContent =
+                            'Pannellum 載入失敗，請檢查網路連線。';
+                        return;
+                    }
+
+                    try {
+                        const viewer = pannellum.viewer('panorama', {
+                            type: 'equirectangular',
+
+                            panorama: @json(asset($panoramaPath)),
+
+                            autoLoad: true,
+
+                            showControls: true,
+                            showZoomCtrl: true,
+                            mouseZoom: true,
+
+                            compass: false,
+
+                            hfov: 100,
+                            minHfov: 50,
+                            maxHfov: 120,
+
+                            pitch: 0,
+                            yaw: 0
+                        });
+
+                        viewer.on('error', function (error) {
+                            console.error(
+                                'Panorama loading error:', error
+                            );
+
+                            errorElement.hidden = false;
+                        });
+
+                    } catch (error) {
+                        console.error(error);
+                        errorElement.hidden = false;
+                    }
+                }
+
+                initializePanorama();
+            })();
         </script>
+
     @endif
+
 @endpush

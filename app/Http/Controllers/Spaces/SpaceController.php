@@ -4,35 +4,112 @@ namespace App\Http\Controllers\Spaces;
 
 use App\Http\Controllers\Controller;
 use App\Models\Room;
+use Illuminate\Http\Request;
 
-/**
- * 【模組一：管院空間查詢】負責人：（待填）
- *
- * 不須登入即可瀏覽。需求：
- * - 教室列表與基本資訊
- * - 360 全景照片瀏覽（Pannellum，已在 show 頁面接好）
- * - 管院平面圖，標示教室位置（rooms.map_x / map_y）
- */
 class SpaceController extends Controller
 {
-    public function index()
+    // 教室列表、搜尋與篩選
+    public function index(Request $request)
     {
-        // TODO(模組一)：加入搜尋/篩選（樓層、類型、容納人數）
-        $rooms = Room::orderBy('code')->get();
+        $query = Room::query();
 
-        return view('spaces.index', compact('rooms'));
+        // 關鍵字搜尋
+        if ($request->filled('keyword')) {
+            $keyword = $request->keyword;
+
+            $query->where(function ($q) use ($keyword) {
+                $q->where('code', 'ilike', "%{$keyword}%")
+                  ->orWhere('name', 'ilike', "%{$keyword}%");
+            });
+        }
+
+        // 樓層篩選
+        if ($request->filled('floor')) {
+            $query->where('floor', $request->floor);
+        }
+
+        // 類型篩選
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        // 最低容納人數
+        if ($request->filled('capacity')) {
+            $query->where('capacity', '>=', $request->capacity);
+        }
+
+        $rooms = $query->orderBy('code')->get();
+
+        $floors = Room::whereNotNull('floor')
+            ->distinct()
+            ->orderBy('floor')
+            ->pluck('floor');
+
+        $types = Room::whereNotNull('type')
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type');
+
+        return view('spaces.index', compact(
+            'rooms',
+            'floors',
+            'types'
+        ));
     }
 
+    // 教室詳細資訊
     public function show(Room $room)
     {
         return view('spaces.show', compact('room'));
     }
 
-    public function map()
+    // 樓層平面圖
+    public function map(Request $request)
     {
-        // TODO(模組一)：放上管院平面圖 public/images/floorplan.png，依 map_x/map_y 標示教室
-        $rooms = Room::whereNotNull('map_x')->get();
+        $floors = Room::whereNotNull('floor')
+            ->distinct()
+            ->orderBy('floor')
+            ->pluck('floor');
 
-        return view('spaces.map', compact('rooms'));
+        $selectedFloor = $request->query('floor');
+
+        if (!$floors->contains($selectedFloor)) {
+            $selectedFloor = $floors->first();
+        }
+
+        $rooms = $selectedFloor
+            ? Room::where('floor', $selectedFloor)
+                ->orderBy('code')
+                ->get()
+            : collect();
+
+        $mappedRooms = $rooms->filter(function ($room) {
+            return $room->map_x !== null
+                && $room->map_y !== null;
+        });
+
+        // 樓層圖片路徑，例如 2F.png、3F.png、4F.png
+        $floorImage = null;
+
+        if ($selectedFloor) {
+            $floorFileName = strtolower(
+                str_replace(' ', '', $selectedFloor)
+            );
+
+            $floorImage = 'images/floorplans/' .
+                $floorFileName . '.png';
+        }
+
+        $floorImageExists = $floorImage !== null
+            && file_exists(public_path($floorImage));
+
+        return view('spaces.map', compact(
+            'floors',
+            'selectedFloor',
+            'rooms',
+            'mappedRooms',
+            'floorImage',
+            'floorImageExists'
+        ));
     }
 }
