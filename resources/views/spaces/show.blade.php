@@ -23,6 +23,14 @@
             margin-bottom: 25px;
         }
 
+        .room-photo {
+            display: block;
+            width: 100%;
+            max-width: 900px;
+            border-radius: 10px;
+            margin: 15px 0 25px;
+        }
+
         .panorama-error {
             color: red;
             margin-top: 10px;
@@ -33,17 +41,9 @@
 @section('content')
 
     @php
-        // Contoh M102 akan mengambil nombor 102
-        $roomNumber = preg_replace('/\D+/', '', (string) $room->code);
-
-        // Nama gambar berdasarkan nombor bilik
-        $panoramaPath = $roomNumber
-            ? 'images/panoramas/' . $roomNumber . 'panorama.webp'
-            : null;
-
-        // Periksa kewujudan gambar
-        $panoramaExists = $panoramaPath
-            && file_exists(public_path($panoramaPath));
+        // 全景照片統一看 panorama_path（列表頁、管理頁也用同一個判斷）
+        $panoramaUrl = $room->panorama_url;
+        $panoramaExists = $panoramaUrl !== null;
     @endphp
 
     <h1>{{ $room->code }} {{ $room->name }}</h1>
@@ -66,6 +66,11 @@
             <dd>{{ $room->description ?? '—' }}</dd>
         </dl>
     </div>
+
+    @if ($room->photo_url)
+        <h2>教室照片</h2>
+        <img src="{{ $room->photo_url }}" alt="{{ $room->code }} 教室照片" class="room-photo">
+    @endif
 
     <h2>360 全景照片</h2>
 
@@ -110,7 +115,7 @@
                         const viewer = pannellum.viewer('panorama', {
                             type: 'equirectangular',
 
-                            panorama: @json(asset($panoramaPath)),
+                            panorama: @json($panoramaUrl),
 
                             autoLoad: true,
 

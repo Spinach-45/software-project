@@ -51,10 +51,10 @@
 
         <h4>360° 全景照片</h4>
 
-        @if($room->panorama_image)
+        @if($room->panorama_url)
             <div class="mb-3">
                 <label class="form-label">目前的全景照片</label>
-                <img src="{{ asset('storage/' . $room->panorama_image) }}"
+                <img src="{{ $room->panorama_url }}"
                      alt="目前的全景照片"
                      class="img-fluid rounded"
                      style="max-height: 220px;">
