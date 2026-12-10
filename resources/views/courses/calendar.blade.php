@@ -24,6 +24,92 @@
 @endpush
 
 @section('content')
+    <h1>排課週日曆</h1>
+    <nav class="course-navigation" aria-label="課程導覽">
+        @if ($isAdmin)
+            <a class="navigation-button" href="{{ url('/courses') }}">所有課程</a>
+            <a class="navigation-button" href="{{ route('admin.courses.index') }}">課程管理</a>
+        @else
+            <a class="navigation-button" href="{{ route('courses.index') }}">我的課程</a>
+        @endif
+    </nav>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}">← 前一週</a>
+        <strong>{{ $weekStart->format('Y-m-d') }} ～ {{ $weekStart->copy()->addDays(6)->format('Y-m-d') }}</strong>
+        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->addWeek()->toDateString()]) }}">下一週 →</a>
+    </div>
+    <div id="calendar-message" class="calendar-message" role="status" aria-live="polite"></div>
+    <div class="calendar-scroll">
+        <div class="course-calendar">
+            <div class="calendar-column">
+                <div class="calendar-header">時間</div>
+                <div class="calendar-time-labels">
+                    @foreach ($slots as $slot)
+                        <div class="calendar-time-slot">{{ $slot['start'] }}–{{ $slot['end'] }}</div>
+                    @endforeach
+                </div>
+            </div>
+            @foreach ($days as $day)
+                @php
+                    $dayKey = $day->toDateString();
+                    $dayEvents = $coursesByDay[$dayKey] ?? [];
+                @endphp
+                <div class="calendar-column">
+                    <div class="calendar-header">
+                        {{ $day->format('m/d') }}（{{ ['一', '二', '三', '四', '五', '六', '日'][$day->dayOfWeekIso - 1] }}）
+                    </div>
+                    <div class="day-timeline" data-date="{{ $dayKey }}">
+                        @foreach ($slots as $index => $slot)
+                            <div
+                                class="drop-slot"
+                                data-slot-index="{{ $index }}"
+                                style="top: {{ $index * 60 }}px;"
+                            ></div>
+                        @endforeach
+                        @foreach ($dayEvents as $event)
+                            @php($course = $event['course'])
+                            <div
+                                class="course-event"
+                                style="top: {{ $event['top'] }}px; height: {{ $event['height'] }}px; left: {{ $event['left'] }}%; width: {{ $event['width'] }}%;"
+                                @if ($isAdmin)
+                                    draggable="true"
+                                    data-move-url="{{ route('admin.courses.move', $course) }}"
+                                    data-start="{{ substr($course->start_time, 0, 5) }}"
+                                    data-end="{{ substr($course->end_time, 0, 5) }}"
+                                @endif
+                            >
+                                <strong>{{ $course->name }}</strong><br>
+                                {{ substr($course->start_time, 0, 5) }}–{{ substr($course->end_time, 0, 5) }}<br>
+                                {{ $course->room?->code ?? '未指定教室' }} · {{ $course->teacher?->name ?? '未指派' }}
+                                @if ($isAdmin)
+                                    <br><a href="{{ route('courses.edit', $course) }}">編輯</a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    @if (count($outsideCourses))
+        <h2>週曆時段外的課程（週曆顯示 08:00–20:00）</h2>
+        <table>
+            <thead><tr><th>課程</th><th>老師</th><th>日期</th><th>時間</th><th>教室</th>@if ($isAdmin)<th>操作</th>@endif</tr></thead>
+            <tbody>
+                @foreach ($outsideCourses as $course)
+                    <tr>
+                        <td>{{ $course->name }}</td>
+                        <td>{{ $course->teacher?->name ?? '未指派' }}</td>
+                        <td>{{ $course->date->format('Y-m-d') }}</td>
+                        <td>{{ substr($course->start_time, 0, 5) }}–{{ substr($course->end_time, 0, 5) }}</td>
+                        <td>{{ $course->room?->code ?? '未指定教室' }}</td>
+                        @if ($isAdmin)<td><a href="{{ route('courses.edit', $course) }}">編輯</a></td>@endif
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 @endsection
 
 @if ($isAdmin)
