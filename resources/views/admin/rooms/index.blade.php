@@ -69,7 +69,7 @@
                                 <td>{{ $room->capacity ?? '-' }}</td>
 
                                 <td>
-                                    @if ($room->panorama_url)
+                                    @if ($room->panorama_path)
                                         <span class="badge bg-success">
                                             已上傳
                                         </span>
