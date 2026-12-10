@@ -1,0 +1,32 @@
+# Render Blueprint：在 Render 選 New > Blueprint 並選這個 repo，就會照這裡建立網站
+services:
+  - type: web
+    name: software-project
+    runtime: docker
+    plan: free
+    branch: main
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: 管院空間與排課系統
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_LOCALE
+        value: zh_TW
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      # Neon 的連線字串（postgresql://...?sslmode=require），部署時在 Render 介面貼上
+      - key: DB_URL
+        sync: false
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync

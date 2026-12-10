@@ -138,3 +138,14 @@ git switch feature/module1-space   # 換成自己的分支
 
 - 空間查詢 ↔ 借用：教室詳細頁加上「預約這間教室」，週借用表也顯示該教室資訊
 - 排課 ↔ 借用：預約時檢查是否和已排的課程衝突，週借用表同時顯示課程
+
+## 部署（Neon + Render）
+
+資料庫放在 [Neon](https://neon.com)，網站放在 [Render](https://render.com)，設定在 `Dockerfile`、`docker/entrypoint.sh`、`render.yaml`。
+
+1. 在 Neon 建立專案，複製連線字串（`postgresql://...?sslmode=require`）。
+2. 在 Render 選 **New → Blueprint**，連上這個 GitHub repo，Render 會讀 `render.yaml` 建立網站。
+3. 建立時 Render 會要求填 `DB_URL`，貼上 Neon 的連線字串。
+4. 每次 `main` 有新的 commit，Render 會自動重新部署。啟動時會自動跑 migration；資料庫裡還沒有帳號時（第一次部署），會自動寫入上面的測試帳號與教室資料。
+
+Render 免費方案閒置 15 分鐘後會休眠，下次打開要等大約一分鐘。
