@@ -1,7 +1,16 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1>管院空間與排課系統</h1>
+    <section class="hero">
+        <div>
+            <h1>管院空間與排課系統</h1>
+            <p>查詢管院教室、預約借用空間與物品、登記排課志願，一站完成。</p>
+        </div>
+        <div class="hero-logo">
+            <img src="{{ asset('images/im-ncnu-logo-transparent.png') }}" alt="資訊管理學系系徽">
+        </div>
+    </section>
+
     <div class="cards">
         <a class="card" href="{{ route('spaces.index') }}">
             <h2>空間查詢</h2>

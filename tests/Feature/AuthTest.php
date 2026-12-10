@@ -10,24 +10,6 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_register_creates_pending_account(): void
-    {
-        $this->post('/register', [
-            'name' => '新同學', 'email' => 'new@example.com', 'role' => 'user',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertRedirect('/login');
-
-        $this->assertDatabaseHas('users', ['email' => 'new@example.com', 'status' => 'pending', 'role' => 'user']);
-    }
-
-    public function test_cannot_register_as_admin(): void
-    {
-        $this->post('/register', [
-            'name' => 'x', 'email' => 'x@example.com', 'role' => 'admin',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertSessionHasErrors('role');
-    }
-
     public function test_pending_account_cannot_login(): void
     {
         User::factory()->create(['email' => 'p@example.com', 'status' => 'pending']);

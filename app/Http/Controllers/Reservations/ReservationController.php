@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Reservations;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\Item;
 use App\Models\Reservation;
 use App\Models\Room;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
- * 【模組二：空間/物品預約借用】負責人：（待填）
+ * 【模組二：空間/物品預約借用】負責人：Ryan Chung
  *
  * 登入才能使用。需求：
  * - 選擇教室，以週為單位列出當週借用狀況
@@ -31,22 +37,140 @@ class ReservationController extends Controller
 
     public function week(Request $request)
     {
-        // TODO(模組二)：選擇教室與週次，畫出週借用表（可同時顯示排課模組的課程，見完整款整合）
-        return view('todo', ['title' => '教室週借用狀況', 'module' => '模組二']);
+        $rooms = Room::where('is_reservable', true)->orderBy('code')->get();
+        $room = $rooms->firstWhere('id', $request->integer('room_id')) ?? $rooms->first();
+
+        try {
+            $monday = Carbon::parse($request->query('week', 'today'))->startOfWeek();
+        } catch (InvalidFormatException) {
+            $monday = Carbon::today()->startOfWeek();
+        }
+        $sunday = $monday->copy()->endOfWeek();
+        $days = collect(range(0, 6))->map(fn ($i) => $monday->copy()->addDays($i));
+
+        $events = collect();
+        if ($room) {
+            $reservations = $room->reservations()
+                ->whereDate('date', '>=', $monday)->whereDate('date', '<=', $sunday)
+                ->whereNotIn('status', ['rejected', 'cancelled'])
+                ->with('user')
+                ->get()
+                ->map(fn (Reservation $r) => $this->event($monday, $r->date, $r->start_time, $r->end_time,
+                    Reservation::STATUSES[$r->status].'・'.$r->user->name, 'status-'.$r->status));
+
+            // 完整款整合：同時顯示排課模組的課程
+            $courses = $room->courses()
+                ->whereDate('date', '>=', $monday)->whereDate('date', '<=', $sunday)
+                ->get()
+                ->map(fn (Course $c) => $this->event($monday, $c->date, $c->start_time, $c->end_time,
+                    '課程・'.$c->name, 'course'));
+
+            $events = $reservations->concat($courses);
+        }
+
+        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events'));
     }
 
-    public function create()
+    /** 把一筆預約或課程轉成週表上的一格（第幾天、從第幾列到第幾列，每列 30 分鐘） */
+    private function event(Carbon $monday, Carbon $date, string $start, string $end, string $title, string $class): array
+    {
+        $row = function (string $time) {
+            [$h, $m] = array_map('intval', explode(':', $time));
+            $slot = intdiv(($h - Reservation::OPEN_HOUR) * 60 + $m, 30);
+
+            return max(0, min($slot, (Reservation::CLOSE_HOUR - Reservation::OPEN_HOUR) * 2));
+        };
+
+        return [
+            'day' => (int) $monday->diffInDays($date),
+            'from' => $row($start),
+            'to' => max($row($end), $row($start) + 1),
+            'time' => Reservation::hhmm($start).'–'.Reservation::hhmm($end),
+            'title' => $title,
+            'class' => $class,
+        ];
+    }
+
+    public function create(Request $request)
     {
         $rooms = Room::where('is_reservable', true)->orderBy('code')->get();
         $items = Item::orderBy('name')->get();
+        $selectedRoom = $request->integer('room_id') ?: null;
+        $selectedDate = $request->query('date');
 
-        // TODO(模組二)：預約表單（resources/views/reservations/create.blade.php）
-        return view('todo', ['title' => '預約借用', 'module' => '模組二'] + compact('rooms', 'items'));
+        return view('reservations.create', compact('rooms', 'items', 'selectedRoom', 'selectedDate'));
     }
 
     public function store(Request $request)
     {
-        // TODO(模組二)：驗證、檢查時段衝突（含已核准預約與排課）、建立預約與物品
-        abort(501);
+        // 08:00–22:00，以 30 分鐘為單位
+        $start = 'regex:/^(0[89]|1\d|2[01]):(00|30)$/';
+        $end = 'regex:/^((0[89]|1\d|2[01]):(00|30)|22:00)$/';
+
+        $validator = Validator::make($request->all(), [
+            'room_id' => ['required', Rule::exists('rooms', 'id')->where('is_reservable', true)],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'start_time' => ['required', $start],
+            'end_time' => ['required', $end, 'after:start_time'],
+            'purpose' => ['nullable', 'string', 'max:255'],
+            'items' => ['nullable', 'array'],
+            'items.*' => ['integer', 'min:0'],
+        ], [
+            'room_id.required' => '請選擇教室。',
+            'room_id.exists' => '這間教室不開放預約。',
+            'date.required' => '請選擇日期。',
+            'date.after_or_equal' => '不能預約今天以前的日期。',
+            'start_time.required' => '請填開始時間。',
+            'end_time.required' => '請填結束時間。',
+            'start_time.regex' => '開始時間要在 08:00–21:30 之間，以 30 分鐘為單位。',
+            'end_time.regex' => '結束時間要在 08:30–22:00 之間，以 30 分鐘為單位。',
+            'end_time.after' => '結束時間要晚於開始時間。',
+            'items.*.integer' => '物品數量要是整數。',
+            'items.*.min' => '物品數量不能是負數。',
+        ]);
+
+        // 只留下數量大於 0 的物品：物品 id => 數量
+        $items = collect($request->input('items', []))
+            ->map(fn ($qty) => (int) $qty)
+            ->filter(fn ($qty) => $qty > 0)
+            ->all();
+
+        $validator->after(function ($v) use ($request, $items) {
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+            if (Item::whereIn('id', array_keys($items))->count() !== count($items)) {
+                $v->errors()->add('items', '選到不存在的物品。');
+
+                return;
+            }
+
+            $args = [$request->date, $request->start_time, $request->end_time];
+
+            foreach (Reservation::roomConflicts((int) $request->room_id, ...$args) as $conflict) {
+                $v->errors()->add('start_time', "這個時段已被佔用：{$conflict}");
+            }
+            foreach (Reservation::itemShortages($items, ...$args) as $shortage) {
+                $v->errors()->add('items', $shortage);
+            }
+        });
+
+        $data = $validator->validate();
+
+        DB::transaction(function () use ($request, $data, $items) {
+            $reservation = $request->user()->reservations()->create([
+                'room_id' => $data['room_id'],
+                'date' => $data['date'],
+                'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'],
+                'purpose' => $data['purpose'] ?? null,
+                'status' => 'pending',
+            ]);
+            $reservation->items()->attach(
+                collect($items)->map(fn ($qty) => ['quantity' => $qty])->all()
+            );
+        });
+
+        return redirect()->route('reservations.index')->with('status', '已送出預約，請等候管理員審核。');
     }
 }

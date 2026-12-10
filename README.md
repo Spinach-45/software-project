@@ -2,6 +2,8 @@
 
 軟體工程學期專案。三個模組共用同一套帳號與同一個 PostgreSQL 資料庫。
 
+**線上網站：** https://software-project-ylbe.onrender.com （測試帳號見下方，免費方案閒置後第一次打開要等約 50 秒）
+
 - 技術：Laravel 13（PHP 8.3）+ PostgreSQL
 - 頁面：Blade 樣板 + 純 CSS（`public/css/app.css`），不需要 Node.js 或打包工具
 
@@ -54,21 +56,23 @@ php artisan test
 | 模組 | 負責人 | 主要檔案 |
 |---|---|---|
 | 共用：帳號註冊、審核、登入登出 | （待填） | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
-| 模組一：管院空間查詢 | （待填） | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
-| 模組二：空間/物品預約借用 | （待填） | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
+| 模組一：管院空間查詢 | klar | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
+| 模組二：空間/物品預約借用 | Ryan Chung | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
 | 模組三：志願排課 | （待填） | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
-每個 Controller 裡面都標了 `TODO(模組一)`、`TODO(模組二)`、`TODO(模組三)`，搜尋就能找到自己要做的地方。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
+還沒做的地方在程式裡標了 `TODO(模組三)` 等字樣，搜尋就能找到。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
 
-## 已完成的部分
+## 目前進度
 
-- 共用帳號：註冊（選一般使用者或老師）、新帳號預設待審核、管理員審核與調整角色、登入登出
-- 權限：`auth` 需登入、`role:admin`、`role:teacher,admin`
-- 資料表：`users`（含 role、status）、`rooms`、`items`、`reservations`、`item_reservation`、`courses`
-- 所有模組的路由（`routes/web.php`）和列表頁
-- 360 全景照片：教室詳細頁已接好 Pannellum，只要在 `rooms.panorama_path` 填入 `public/` 底下的圖片路徑
-- 排課衝突查詢（同教室同時段）的 SQL 已寫好
-- 測試資料與 11 個基本測試
+| 部分 | 狀態 | 內容 |
+|---|---|---|
+| 共用帳號 | ✅ 完成 | 用 Google 註冊（一般使用者／老師）、新帳號待審核、管理員審核與調整角色、登入登出 |
+| 模組一：空間查詢 | ✅ 完成 | 教室列表與詳細資料、1F～4F 平面圖標記、360 全景、管理員新增／編輯／刪除教室 |
+| 模組二：預約借用 | ✅ 完成 | 預約表單（含物品）、時段與物品數量衝突檢查、週借用表、管理員審核／借出／歸還 |
+| 模組三：志願排課 | ⬜ 未開始 | 排課日曆、新增／編輯課程、管理員課程管理、排課衝突頁 |
+| 部署 | ✅ 完成 | Neon（資料庫）+ Render（網站），`main` 更新後自動部署 |
+
+模組二的設計與任務拆解在 [`docs/模組二實作計畫.md`](docs/模組二實作計畫.md)。
 
 ## 資料表
 
@@ -138,3 +142,22 @@ git switch feature/module1-space   # 換成自己的分支
 
 - 空間查詢 ↔ 借用：教室詳細頁加上「預約這間教室」，週借用表也顯示該教室資訊
 - 排課 ↔ 借用：預約時檢查是否和已排的課程衝突，週借用表同時顯示課程
+
+## Google 註冊／登入
+
+註冊帳號只能透過 Google。第一次使用要先選身分（老師或一般使用者），管理員審核通過後才能登入。上面的測試帳號仍可用密碼登入。
+
+需要三個環境變數（在 Render 介面設定，不要寫進 repo）：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REDIRECT_URI`（`https://software-project-ylbe.onrender.com/auth/google/callback`）。
+
+以前用密碼註冊的帳號，第一次用同一個 Email 的 Google 登入時會自動綁定，原本的密碼會失效。
+
+## 部署（Neon + Render）
+
+資料庫放在 [Neon](https://neon.com)，網站放在 [Render](https://render.com)，設定在 `Dockerfile`、`docker/entrypoint.sh`、`render.yaml`。
+
+1. 在 Neon 建立專案，複製連線字串（`postgresql://...?sslmode=require`）。
+2. 在 Render 選 **New → Blueprint**，連上這個 GitHub repo，Render 會讀 `render.yaml` 建立網站。
+3. 建立時 Render 會要求填 `DB_URL`，貼上 Neon 的連線字串。
+4. 每次 `main` 有新的 commit，Render 會自動重新部署。啟動時會自動跑 migration；資料庫裡還沒有帳號時（第一次部署），會自動寫入上面的測試帳號與教室資料。
+
+Render 免費方案閒置 15 分鐘後會休眠，下次打開要等大約一分鐘。

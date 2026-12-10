@@ -10,6 +10,7 @@
         <label>密碼 <input type="password" name="password" required></label>
         <label class="inline"><input type="checkbox" name="remember"> 記住我</label>
         <button type="submit">登入</button>
+        @include('auth._google', ['label' => '使用 Google 登入'])
         <p>還沒有帳號？<a href="{{ route('register') }}">註冊</a></p>
     </form>
 @endsection
