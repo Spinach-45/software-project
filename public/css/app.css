@@ -46,3 +46,14 @@ button { background: #1d4ed8; color: #fff; border-color: #1d4ed8; cursor: pointe
 .status-rejected, .status-cancelled { background: #fde8e8; color: #9b1c1c; }
 .status-checked_out { background: #ede9fe; color: #5b21b6; }
 .status-returned { background: #e3f9e5; color: #1b5e20; }
+.toolbar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.toolbar label { display: flex; gap: 6px; align-items: center; }
+.week { display: grid; grid-template-columns: 56px repeat(7, 1fr); background: #fff; border: 1px solid #d9e2ec; border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+.week-head { grid-row: 1; padding: 8px 4px; text-align: center; background: #eef2f7; font-weight: 600; font-size: 14px; border-bottom: 1px solid #d9e2ec; }
+.week-head a { font-weight: normal; font-size: 13px; }
+.week-time { grid-column: 1; font-size: 12px; color: #7b8794; padding: 0 6px; border-top: 1px solid #e4e7eb; }
+.week-cell { border-top: 1px solid #e4e7eb; border-left: 1px solid #f0f2f5; }
+.week-cell.half { border-top-style: dotted; }
+.week-event { margin: 1px 3px; border-radius: 4px; font-size: 12px; line-height: 1.3; padding: 2px 6px; overflow: hidden; white-space: normal; z-index: 1; }
+.week-event.status-pending { border: 1px dashed #e0b400; }
+.status.course { background: #fde2cf; color: #8a3b00; }

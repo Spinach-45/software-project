@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Reservations;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\Item;
 use App\Models\Reservation;
 use App\Models\Room;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -34,8 +37,58 @@ class ReservationController extends Controller
 
     public function week(Request $request)
     {
-        // TODO(模組二)：選擇教室與週次，畫出週借用表（可同時顯示排課模組的課程，見完整款整合）
-        return view('todo', ['title' => '教室週借用狀況', 'module' => '模組二']);
+        $rooms = Room::where('is_reservable', true)->orderBy('code')->get();
+        $room = $rooms->firstWhere('id', $request->integer('room_id')) ?? $rooms->first();
+
+        try {
+            $monday = Carbon::parse($request->query('week', 'today'))->startOfWeek();
+        } catch (InvalidFormatException) {
+            $monday = Carbon::today()->startOfWeek();
+        }
+        $sunday = $monday->copy()->endOfWeek();
+        $days = collect(range(0, 6))->map(fn ($i) => $monday->copy()->addDays($i));
+
+        $events = collect();
+        if ($room) {
+            $reservations = $room->reservations()
+                ->whereDate('date', '>=', $monday)->whereDate('date', '<=', $sunday)
+                ->whereNotIn('status', ['rejected', 'cancelled'])
+                ->with('user')
+                ->get()
+                ->map(fn (Reservation $r) => $this->event($monday, $r->date, $r->start_time, $r->end_time,
+                    Reservation::STATUSES[$r->status].'・'.$r->user->name, 'status-'.$r->status));
+
+            // 完整款整合：同時顯示排課模組的課程
+            $courses = $room->courses()
+                ->whereDate('date', '>=', $monday)->whereDate('date', '<=', $sunday)
+                ->get()
+                ->map(fn (Course $c) => $this->event($monday, $c->date, $c->start_time, $c->end_time,
+                    '課程・'.$c->name, 'course'));
+
+            $events = $reservations->concat($courses);
+        }
+
+        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events'));
+    }
+
+    /** 把一筆預約或課程轉成週表上的一格（第幾天、從第幾列到第幾列，每列 30 分鐘） */
+    private function event(Carbon $monday, Carbon $date, string $start, string $end, string $title, string $class): array
+    {
+        $row = function (string $time) {
+            [$h, $m] = array_map('intval', explode(':', $time));
+            $slot = intdiv(($h - Reservation::OPEN_HOUR) * 60 + $m, 30);
+
+            return max(0, min($slot, (Reservation::CLOSE_HOUR - Reservation::OPEN_HOUR) * 2));
+        };
+
+        return [
+            'day' => (int) $monday->diffInDays($date),
+            'from' => $row($start),
+            'to' => max($row($end), $row($start) + 1),
+            'time' => Reservation::hhmm($start).'–'.Reservation::hhmm($end),
+            'title' => $title,
+            'class' => $class,
+        ];
     }
 
     public function create(Request $request)
