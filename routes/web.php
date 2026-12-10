@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ReservationReviewController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Courses\CourseController;
 use App\Http\Controllers\Reservations\ReservationController;
 use App\Http\Controllers\Spaces\SpaceController;
@@ -20,6 +21,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+
+    // 使用 Google 註冊／登入
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/auth/google/register', [GoogleAuthController::class, 'showRegister'])->name('auth.google.register');
+    Route::post('/auth/google/register', [GoogleAuthController::class, 'register']);
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 

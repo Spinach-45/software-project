@@ -24,6 +24,11 @@ services:
       # Neon 的連線字串（postgresql://...?sslmode=require），部署時在 Render 介面貼上
       - key: DB_URL
         sync: false
+      # Google 登入用的金鑰，在 Render 介面填；沒填就不顯示 Google 按鈕
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE

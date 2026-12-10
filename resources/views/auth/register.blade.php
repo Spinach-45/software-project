@@ -17,6 +17,7 @@
         <label>密碼（至少 8 碼） <input type="password" name="password" required></label>
         <label>確認密碼 <input type="password" name="password_confirmation" required></label>
         <button type="submit">送出註冊</button>
+        @include('auth._google', ['label' => '使用 Google 註冊'])
         <p class="muted">註冊後需由管理員審核通過才能登入。</p>
     </form>
 @endsection

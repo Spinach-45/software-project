@@ -143,6 +143,16 @@ git switch feature/module1-space   # 換成自己的分支
 - 空間查詢 ↔ 借用：教室詳細頁加上「預約這間教室」，週借用表也顯示該教室資訊
 - 排課 ↔ 借用：預約時檢查是否和已排的課程衝突，週借用表同時顯示課程
 
+## Google 登入設定
+
+沒有設定金鑰時，網站不會顯示 Google 按鈕，其他功能不受影響。
+
+1. 到 [Google Cloud Console](https://console.cloud.google.com/) 建立專案，設定 OAuth 同意畫面。
+2. 建立「OAuth 用戶端 ID」，類型選「網頁應用程式」，已授權的重新導向 URI 填 `https://software-project-ylbe.onrender.com/auth/google/callback`。
+3. 把用戶端 ID 和密鑰填進 Render 的環境變數 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`（不要寫進 repo）。
+
+第一次用 Google 登入的人要先選身分，之後一樣等管理員審核。如果同一個 Email 之前用密碼註冊過且沒驗證過信箱，綁定 Google 後原本的密碼會失效。
+
 ## 部署（Neon + Render）
 
 資料庫放在 [Neon](https://neon.com)，網站放在 [Render](https://render.com)，設定在 `Dockerfile`、`docker/entrypoint.sh`、`render.yaml`。
