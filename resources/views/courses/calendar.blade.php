@@ -113,4 +113,87 @@
 @endsection
 
 @if ($isAdmin)
+    @push('scripts')
+        <script>
+            const calendarMessage = document.getElementById('calendar-message');
+            let draggedCourse = null;
+
+            document.querySelectorAll('.course-event[draggable="true"]').forEach((course) => {
+                course.addEventListener('dragstart', (event) => {
+                    draggedCourse = course;
+                    course.classList.add('dragging');
+                    event.dataTransfer.effectAllowed = 'move';
+                });
+                course.addEventListener('dragend', () => {
+                    course.classList.remove('dragging');
+                    draggedCourse = null;
+                    document.querySelectorAll('.drag-over').forEach((slot) => slot.classList.remove('drag-over'));
+                });
+            });
+
+            document.querySelectorAll('.day-timeline').forEach((timeline) => {
+                const slots = [...timeline.querySelectorAll('.drop-slot')];
+
+                timeline.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    document.querySelectorAll('.drag-over').forEach((slot) => slot.classList.remove('drag-over'));
+                    const offset = Math.max(0, Math.min(timeline.clientHeight - 1, event.clientY - timeline.getBoundingClientRect().top));
+                    const slotIndex = Math.floor(offset / 60);
+                    slots[slotIndex]?.classList.add('drag-over');
+                });
+
+                timeline.addEventListener('dragleave', (event) => {
+                    if (!timeline.contains(event.relatedTarget)) {
+                        slots.forEach((slot) => slot.classList.remove('drag-over'));
+                    }
+                });
+
+                timeline.addEventListener('drop', async (event) => {
+                    event.preventDefault();
+                    slots.forEach((slot) => slot.classList.remove('drag-over'));
+                    if (!draggedCourse) return;
+
+                    const offset = Math.max(0, Math.min(timeline.clientHeight - 1, event.clientY - timeline.getBoundingClientRect().top));
+                    const slotIndex = Math.floor(offset / 60);
+                    const startMinutes = 8 * 60 + slotIndex * 30;
+                    const [oldStartHour, oldStartMinute] = draggedCourse.dataset.start.split(':').map(Number);
+                    const [oldEndHour, oldEndMinute] = draggedCourse.dataset.end.split(':').map(Number);
+                    const duration = oldEndHour * 60 + oldEndMinute - oldStartHour * 60 - oldStartMinute;
+                    const endMinutes = startMinutes + duration;
+
+                    if (startMinutes < 8 * 60 || endMinutes > 20 * 60) {
+                        calendarMessage.textContent = '課程需安排在 08:00–20:00 範圍內。';
+                        return;
+                    }
+
+                    const timeValue = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+                    try {
+                        const response = await fetch(draggedCourse.dataset.moveUrl, {
+                            method: 'PATCH',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                            },
+                            body: JSON.stringify({
+                                date: timeline.dataset.date,
+                                start_time: timeValue(startMinutes),
+                                end_time: timeValue(endMinutes),
+                            }),
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            const validationMessage = result.errors ? Object.values(result.errors).flat()[0] : result.message;
+                            throw new Error(validationMessage || '無法更新課程時間。');
+                        }
+
+                        window.location.reload();
+                    } catch (error) {
+                        calendarMessage.textContent = error.message || '更新課程時間失敗，請稍後再試。';
+                    }
+                });
+            });
+        </script>
+    @endpush
 @endif
