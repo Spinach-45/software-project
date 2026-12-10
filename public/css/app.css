@@ -22,6 +22,8 @@ h1, .section-title { font-size: 32px; border-left: 8px solid var(--primary); pad
 /* 頁首：上層系徽與帳號，下層導覽列 */
 .site-header { background: #fff; box-shadow: 0 2px 8px rgba(15, 15, 48, .08); }
 .header-inner { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+/* 頁首滿版：系名在左上角、帳號在右上角（頁尾維持置中寬度） */
+.site-header .header-inner { max-width: none; }
 .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand:hover { text-decoration: none; }
@@ -34,11 +36,11 @@ h1, .section-title { font-size: 32px; border-left: 8px solid var(--primary); pad
 .link { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--primary); }
 .link:hover { background: none; color: var(--primary-dark); text-decoration: underline; }
 .main-nav { border-top: 1px solid var(--border); }
-.main-nav .header-inner { display: flex; align-items: center; gap: 4px 28px; flex-wrap: wrap; }
+.main-nav .header-inner { display: flex; align-items: center; justify-content: center; gap: 4px 28px; flex-wrap: wrap; }
 .main-nav a { display: inline-block; padding: 10px 0 8px; font-size: 18px; font-weight: 600; color: var(--text); border-bottom: 2px solid transparent; }
 .main-nav a:hover { color: var(--primary); text-decoration: none; }
 .main-nav a.active { color: var(--primary-dark); border-bottom-color: var(--primary); }
-.nav-group { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; margin-left: auto; color: var(--muted); font-size: 15px; }
+.nav-group { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; color: var(--muted); font-size: 15px; }
 .nav-group a { font-size: 16px; }
 
 .container { width: 100%; max-width: 1100px; margin: 24px auto 48px; padding: 0 24px; flex: 1 0 auto; }
@@ -128,7 +130,7 @@ button.danger:hover { background: #991b1b; border-color: #991b1b; }
     .brand-text span { font-size: 12px; }
     .main-nav .header-inner { column-gap: 20px; }
     .main-nav a { font-size: 16px; }
-    .nav-group { margin-left: 0; width: 100%; }
+    .nav-group { width: 100%; justify-content: center; }
     h1, .section-title { font-size: 26px; }
     .hero { flex-direction: column-reverse; text-align: center; padding: 28px 20px; gap: 20px; }
     .hero h1 { font-size: 28px; }

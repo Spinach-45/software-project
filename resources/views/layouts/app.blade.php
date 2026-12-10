@@ -15,7 +15,7 @@
             <img src="{{ asset('images/im-ncnu-logo-transparent.png') }}" alt="資訊管理學系系徽">
             <span class="brand-text">
                 <strong>國立暨南國際大學 資訊管理學系</strong>
-                <span>{{ config('app.name') }}</span>
+                <span>National Chi Nan University Department of Information Management</span>
             </span>
         </a>
         <div class="account">

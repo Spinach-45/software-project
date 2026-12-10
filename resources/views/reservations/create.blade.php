@@ -30,7 +30,7 @@
         </label>
 
         <label>日期
-            <input type="date" name="date" value="{{ old('date', $selectedDate) }}" min="{{ now()->toDateString() }}" required>
+            <input type="date" id="reservation-date" name="date" value="{{ old('date', $selectedDate) }}" min="{{ now()->toDateString() }}" placeholder="點一下選日期，或輸入 {{ now()->toDateString() }}" required>
         </label>
 
         <div class="form-row">
@@ -70,3 +70,28 @@
         <div><button type="submit">送出預約</button></div>
     </form>
 @endsection
+
+{{-- 日期欄位：可以點月曆挑，也可以自己輸入。套件載入失敗時會退回瀏覽器內建的日期欄位 --}}
+@push('head')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <style>
+        .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--primary); border-color: var(--primary); }
+        .flatpickr-day.today { border-color: var(--accent); }
+    </style>
+@endpush
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/zh-tw.js"></script>
+    <script>
+        if (window.flatpickr) {
+            flatpickr('#reservation-date', {
+                locale: 'zh_tw',
+                dateFormat: 'Y-m-d',
+                minDate: @json(now()->toDateString()),
+                allowInput: true,
+                disableMobile: true,
+            });
+        }
+    </script>
+@endpush

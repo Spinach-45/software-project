@@ -31,9 +31,10 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      # 登入狀態存在加密 cookie、快取存在主機檔案，每次開頁面不用再連資料庫
       - key: SESSION_DRIVER
-        value: database
+        value: cookie
       - key: CACHE_STORE
-        value: database
+        value: file
       - key: QUEUE_CONNECTION
         value: sync
