@@ -24,6 +24,8 @@ th { background: #eef2f7; }
 .form label.inline { flex-direction: row; align-items: center; gap: 8px; }
 input, select, textarea, button { font: inherit; padding: 6px 10px; border: 1px solid #bcccdc; border-radius: 4px; }
 button { background: #1d4ed8; color: #fff; border-color: #1d4ed8; cursor: pointer; }
+.google-button { display: block; text-align: center; padding: 6px 10px; border: 1px solid #bcccdc; border-radius: 4px; color: #1f2933; background: #fff; }
+.google-button:hover { background: #f5f7fa; text-decoration: none; }
 .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
 .alert.success { background: #e3f9e5; color: #1b5e20; }
 .alert.error { background: #fde8e8; color: #9b1c1c; }
