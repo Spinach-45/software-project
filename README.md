@@ -55,7 +55,7 @@ php artisan test
 |---|---|---|
 | 共用：帳號註冊、審核、登入登出 | （待填） | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
 | 模組一：管院空間查詢 | （待填） | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
-| 模組二：空間/物品預約借用 | （待填） | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
+| 模組二：空間/物品預約借用 | Ryan Chung | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
 | 模組三：志願排課 | （待填） | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
 每個 Controller 裡面都標了 `TODO(模組一)`、`TODO(模組二)`、`TODO(模組三)`，搜尋就能找到自己要做的地方。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
