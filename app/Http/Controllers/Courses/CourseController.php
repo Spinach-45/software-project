@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Courses;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 【模組三：志願排課】負責人：（待填）
@@ -46,8 +48,8 @@ class CourseController extends Controller
             ->orderBy('start_time')
             ->get();
 
-        $startMinute = 8 * 60;
-        $endMinute = 20 * 60;
+        $startMinute = Reservation::OPEN_HOUR * 60;
+        $endMinute = Reservation::CLOSE_HOUR * 60;
 
         $slots = [];
         for ($minute = $startMinute; $minute < $endMinute; $minute += 30) {
@@ -123,6 +125,8 @@ class CourseController extends Controller
             'coursesByDay',
             'days',
             'isAdmin',
+            'startMinute',
+            'endMinute',
             'outsideCourses',
             'slots',
             'weekStart',
@@ -133,7 +137,7 @@ class CourseController extends Controller
     {
         $rooms = Room::orderBy('code')->get();
         $teachers = $request->user()->isAdmin()
-            ? User::where('role', 'teacher')->where('status', 'approved')->orderBy('name')->get()
+            ? $this->availableTeachers()
             : collect();
         $course = new Course;
 
@@ -142,7 +146,8 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->courseRules($request));
+        $data = $request->validate($this->courseRules($request), $this->validationMessages());
+        $this->ensureNoReservationConflict($data);
         $data['teacher_id'] = $request->user()->isAdmin()
             ? ($data['teacher_id'] ?? null)
             : $request->user()->id;
@@ -157,7 +162,7 @@ class CourseController extends Controller
         $this->authorizeOwner($request, $course);
         $rooms = Room::orderBy('code')->get();
         $teachers = $request->user()->isAdmin()
-            ? User::where('role', 'teacher')->where('status', 'approved')->orderBy('name')->get()
+            ? $this->availableTeachers($course->teacher_id)
             : collect();
 
         return view('courses.edit', compact('course', 'rooms', 'teachers'));
@@ -166,7 +171,8 @@ class CourseController extends Controller
     public function update(Request $request, Course $course)
     {
         $this->authorizeOwner($request, $course);
-        $data = $request->validate($this->courseRules($request));
+        $data = $request->validate($this->courseRules($request, $course->teacher_id), $this->validationMessages());
+        $this->ensureNoReservationConflict($data);
         if (! $request->user()->isAdmin()) {
             $data['teacher_id'] = $request->user()->id;
         }
@@ -184,14 +190,14 @@ class CourseController extends Controller
         return redirect($this->courseListUrl($request))->with('status', '課程已刪除。');
     }
 
-    private function courseRules(Request $request): array
+    private function courseRules(Request $request, ?int $includeTeacherId = null): array
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
             'date' => ['required', 'date_format:Y-m-d'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'start_time' => ['required', 'regex:/^(0[89]|1\d|2[01]):(00|30)$/'],
+            'end_time' => ['required', 'regex:/^((0[89]|1\d|2[01]):(00|30)|22:00)$/', 'after:start_time'],
             'note' => ['nullable', 'string'],
         ];
 
@@ -199,11 +205,80 @@ class CourseController extends Controller
             $rules['teacher_id'] = [
                 'nullable',
                 'integer',
-                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'teacher')->where('status', 'approved')),
+                Rule::exists('users', 'id')->where(function ($query) use ($includeTeacherId) {
+                    $query->where(function ($teacherQuery) {
+                        $teacherQuery->where('role', 'teacher')->where('status', 'approved');
+                    });
+                    if ($includeTeacherId !== null) {
+                        $query->orWhere('id', $includeTeacherId);
+                    }
+                }),
             ];
         }
 
         return $rules;
+    }
+
+    private function validationMessages(): array
+    {
+        return [
+            'name.required' => '請輸入課程名稱。',
+            'name.string' => '課程名稱格式不正確。',
+            'name.max' => '課程名稱不可超過 255 個字。',
+            'room_id.integer' => '請選擇有效的教室。',
+            'room_id.exists' => '選擇的教室不存在。',
+            'date.required' => '請選擇課程日期。',
+            'date.date_format' => '課程日期格式不正確。',
+            'start_time.required' => '請選擇開始時間。',
+            'start_time.date_format' => '開始時間格式不正確。',
+            'start_time.regex' => '開始時間要在 08:00–21:30 之間，以 30 分鐘為單位。',
+            'end_time.required' => '請選擇結束時間。',
+            'end_time.date_format' => '結束時間格式不正確。',
+            'end_time.regex' => '結束時間要在 08:30–22:00 之間，以 30 分鐘為單位。',
+            'end_time.after' => '結束時間必須晚於開始時間。',
+            'teacher_id.integer' => '請選擇有效的老師。',
+            'teacher_id.exists' => '選擇的老師帳號無效。',
+        ];
+    }
+
+    private function availableTeachers(?int $includeTeacherId = null)
+    {
+        return User::query()
+            ->where(function ($query) use ($includeTeacherId) {
+                $query->where(function ($teacherQuery) {
+                    $teacherQuery->where('role', 'teacher')->where('status', 'approved');
+                });
+                if ($includeTeacherId !== null) {
+                    $query->orWhereKey($includeTeacherId);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function ensureNoReservationConflict(array $data): void
+    {
+        if (empty($data['room_id'])) {
+            return;
+        }
+
+        $conflict = Reservation::query()
+            ->where('room_id', $data['room_id'])
+            ->whereDate('date', $data['date'])
+            ->whereIn('status', Reservation::OCCUPYING)
+            ->get()
+            ->first(fn (Reservation $reservation) => Reservation::overlaps(
+                $reservation->start_time,
+                $reservation->end_time,
+                $data['start_time'],
+                $data['end_time'],
+            ));
+
+        if ($conflict !== null) {
+            throw ValidationException::withMessages([
+                'room_id' => '此教室時段已有已通過的預約（'.Reservation::hhmm($conflict->start_time).'–'.Reservation::hhmm($conflict->end_time).'），請調整課程時間或教室。',
+            ]);
+        }
     }
 
     private function courseListUrl(Request $request): string

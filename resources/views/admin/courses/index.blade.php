@@ -5,8 +5,8 @@
 @push('head')
     <style>
         .course-navigation { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
-        .course-navigation .navigation-button { display: inline-block; padding: 8px 12px; color: #fff; background: #1d4ed8; border-radius: 4px; }
-        .course-navigation .navigation-button:hover { background: #1e40af; text-decoration: none; }
+        .course-navigation .navigation-button { display: inline-block; padding: 8px 12px; color: #fff; background: var(--primary); border-radius: 4px; }
+        .course-navigation .navigation-button:hover { color: #fff; background: var(--primary-dark); text-decoration: none; }
     </style>
 @endpush
 
@@ -34,7 +34,7 @@
                         <form method="POST" action="{{ route('courses.destroy', $course) }}" style="display:inline" onsubmit="return confirm('確定刪除此課程？')">
                             @csrf
                             @method('DELETE')
-                            <button type="submit">刪除</button>
+                            <button type="submit" class="danger">刪除</button>
                         </form>
                     </td>
                 </tr>

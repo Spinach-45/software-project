@@ -6,20 +6,20 @@
     <style>
         .calendar-scroll { overflow-x: auto; }
         .course-calendar { display: grid; grid-template-columns: 90px repeat(7, minmax(140px, 1fr)); min-width: 1070px; }
-        .calendar-column { display: grid; grid-template-rows: 44px 1440px; min-width: 0; }
-        .calendar-header { padding: 10px 6px; background: #eef2f7; border-bottom: 1px solid #d9e2ec; font-weight: 600; text-align: center; }
-        .calendar-time-labels { display: grid; grid-template-rows: repeat(24, 60px); }
+        .calendar-column { display: grid; grid-template-rows: 44px {{ count($slots) * 60 }}px; min-width: 0; }
+        .calendar-header { padding: 10px 6px; background: var(--primary-light); border-bottom: 1px solid var(--border); font-weight: 600; text-align: center; }
+        .calendar-time-labels { display: grid; grid-template-rows: repeat({{ count($slots) }}, 60px); }
         .calendar-time-slot { padding: 4px; border-bottom: 1px solid #e4e7eb; font-size: 12px; white-space: nowrap; }
-        .day-timeline { position: relative; height: 1440px; overflow: hidden; border-left: 1px solid #e4e7eb; background: #fff; }
+        .day-timeline { position: relative; height: {{ count($slots) * 60 }}px; overflow: hidden; border-left: 1px solid var(--border); background: #fff; }
         .drop-slot { position: absolute; right: 0; left: 0; height: 60px; border-bottom: 1px solid #e4e7eb; }
-        .course-event { position: absolute; z-index: 1; box-sizing: border-box; padding: 5px 7px; overflow: auto; background: #e8f0fe; border: 1px solid #9db8ed; border-left: 3px solid #1d4ed8; border-radius: 4px; font-size: 12px; }
+        .course-event { position: absolute; z-index: 1; box-sizing: border-box; padding: 5px 7px; overflow: auto; background: var(--primary-light); border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 4px; font-size: 12px; }
         .course-event[draggable="true"] { cursor: grab; }
         .course-event.dragging { opacity: .45; }
-        .drop-slot.drag-over { background: #e3f9e5; z-index: 2; }
+        .drop-slot.drag-over { background: var(--primary-light); z-index: 2; }
         .calendar-message { min-height: 24px; }
         .course-navigation { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
-        .course-navigation .navigation-button { display: inline-block; padding: 8px 12px; color: #fff; background: #1d4ed8; border-radius: 4px; }
-        .course-navigation .navigation-button:hover { background: #1e40af; text-decoration: none; }
+        .course-navigation .navigation-button { display: inline-block; padding: 8px 12px; color: #fff; background: var(--primary); border-radius: 4px; }
+        .course-navigation .navigation-button:hover { color: #fff; background: var(--primary-dark); text-decoration: none; }
     </style>
 @endpush
 
@@ -58,7 +58,7 @@
                     <div class="calendar-header">
                         {{ $day->format('m/d') }}（{{ ['一', '二', '三', '四', '五', '六', '日'][$day->dayOfWeekIso - 1] }}）
                     </div>
-                    <div class="day-timeline" data-date="{{ $dayKey }}">
+                    <div class="day-timeline" data-date="{{ $dayKey }}" data-start-minute="{{ $startMinute }}" data-end-minute="{{ $endMinute }}">
                         @foreach ($slots as $index => $slot)
                             <div
                                 class="drop-slot"
@@ -93,7 +93,7 @@
     </div>
 
     @if (count($outsideCourses))
-        <h2>週曆時段外的課程（週曆顯示 08:00–20:00）</h2>
+        <h2>週曆時段外的課程（週曆顯示 08:00–22:00）</h2>
         <table>
             <thead><tr><th>課程</th><th>老師</th><th>日期</th><th>時間</th><th>教室</th>@if ($isAdmin)<th>操作</th>@endif</tr></thead>
             <tbody>
@@ -117,10 +117,12 @@
         <script>
             const calendarMessage = document.getElementById('calendar-message');
             let draggedCourse = null;
+            let dragGrabOffset = 0;
 
             document.querySelectorAll('.course-event[draggable="true"]').forEach((course) => {
                 course.addEventListener('dragstart', (event) => {
                     draggedCourse = course;
+                    dragGrabOffset = event.clientY - course.getBoundingClientRect().top;
                     course.classList.add('dragging');
                     event.dataTransfer.effectAllowed = 'move';
                 });
@@ -139,7 +141,7 @@
                     event.dataTransfer.dropEffect = 'move';
                     document.querySelectorAll('.drag-over').forEach((slot) => slot.classList.remove('drag-over'));
                     const offset = Math.max(0, Math.min(timeline.clientHeight - 1, event.clientY - timeline.getBoundingClientRect().top));
-                    const slotIndex = Math.floor(offset / 60);
+                    const slotIndex = Math.floor(Math.max(0, offset - dragGrabOffset) / 60);
                     slots[slotIndex]?.classList.add('drag-over');
                 });
 
@@ -155,15 +157,15 @@
                     if (!draggedCourse) return;
 
                     const offset = Math.max(0, Math.min(timeline.clientHeight - 1, event.clientY - timeline.getBoundingClientRect().top));
-                    const slotIndex = Math.floor(offset / 60);
-                    const startMinutes = 8 * 60 + slotIndex * 30;
+                    const slotIndex = Math.floor(Math.max(0, offset - dragGrabOffset) / 60);
+                    const startMinutes = Number(timeline.dataset.startMinute) + slotIndex * 30;
                     const [oldStartHour, oldStartMinute] = draggedCourse.dataset.start.split(':').map(Number);
                     const [oldEndHour, oldEndMinute] = draggedCourse.dataset.end.split(':').map(Number);
                     const duration = oldEndHour * 60 + oldEndMinute - oldStartHour * 60 - oldStartMinute;
                     const endMinutes = startMinutes + duration;
 
-                    if (startMinutes < 8 * 60 || endMinutes > 20 * 60) {
-                        calendarMessage.textContent = '課程需安排在 08:00–20:00 範圍內。';
+                    if (startMinutes < Number(timeline.dataset.startMinute) || endMinutes > Number(timeline.dataset.endMinute)) {
+                        calendarMessage.textContent = '課程需安排在 08:00–22:00 範圍內。';
                         return;
                     }
 
