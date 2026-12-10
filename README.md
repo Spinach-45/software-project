@@ -2,6 +2,8 @@
 
 軟體工程學期專案。三個模組共用同一套帳號與同一個 PostgreSQL 資料庫。
 
+**線上網站：** https://software-project-ylbe.onrender.com （測試帳號見下方，免費方案閒置後第一次打開要等約 50 秒）
+
 - 技術：Laravel 13（PHP 8.3）+ PostgreSQL
 - 頁面：Blade 樣板 + 純 CSS（`public/css/app.css`），不需要 Node.js 或打包工具
 
@@ -54,21 +56,23 @@ php artisan test
 | 模組 | 負責人 | 主要檔案 |
 |---|---|---|
 | 共用：帳號註冊、審核、登入登出 | （待填） | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
-| 模組一：管院空間查詢 | （待填） | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
+| 模組一：管院空間查詢 | klar | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
 | 模組二：空間/物品預約借用 | Ryan Chung | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
 | 模組三：志願排課 | （待填） | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
-每個 Controller 裡面都標了 `TODO(模組一)`、`TODO(模組二)`、`TODO(模組三)`，搜尋就能找到自己要做的地方。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
+還沒做的地方在程式裡標了 `TODO(模組三)` 等字樣，搜尋就能找到。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
 
-## 已完成的部分
+## 目前進度
 
-- 共用帳號：註冊（選一般使用者或老師）、新帳號預設待審核、管理員審核與調整角色、登入登出
-- 權限：`auth` 需登入、`role:admin`、`role:teacher,admin`
-- 資料表：`users`（含 role、status）、`rooms`、`items`、`reservations`、`item_reservation`、`courses`
-- 所有模組的路由（`routes/web.php`）和列表頁
-- 360 全景照片：教室詳細頁已接好 Pannellum，只要在 `rooms.panorama_path` 填入 `public/` 底下的圖片路徑
-- 排課衝突查詢（同教室同時段）的 SQL 已寫好
-- 測試資料與 11 個基本測試
+| 部分 | 狀態 | 內容 |
+|---|---|---|
+| 共用帳號 | ✅ 完成 | 註冊（一般使用者／老師）、新帳號待審核、管理員審核與調整角色、登入登出 |
+| 模組一：空間查詢 | ✅ 完成 | 教室列表與詳細資料、1F～4F 平面圖標記、360 全景、管理員新增／編輯／刪除教室 |
+| 模組二：預約借用 | ✅ 完成 | 預約表單（含物品）、時段與物品數量衝突檢查、週借用表、管理員審核／借出／歸還 |
+| 模組三：志願排課 | ⬜ 未開始 | 排課日曆、新增／編輯課程、管理員課程管理、排課衝突頁 |
+| 部署 | ✅ 完成 | Neon（資料庫）+ Render（網站），`main` 更新後自動部署 |
+
+模組二的設計與任務拆解在 [`docs/模組二實作計畫.md`](docs/模組二實作計畫.md)。
 
 ## 資料表
 
