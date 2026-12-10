@@ -23,26 +23,74 @@ class CourseAdminController extends Controller
 
     public function conflicts()
     {
-        // 同一間教室、同一天、時間重疊的課程
-        $conflicts = Course::query()
-            ->from('courses as a')
-            ->join('courses as b', function ($join) {
-                $join->on('a.room_id', '=', 'b.room_id')
-                    ->on('a.date', '=', 'b.date')
-                    ->on('a.id', '<', 'b.id')
-                    ->on('a.start_time', '<', 'b.end_time')
-                    ->on('b.start_time', '<', 'a.end_time');
-            })
-            ->select('a.id as course_a', 'b.id as course_b')
-            ->get();
+        $roomConflicts = $this->findConflicts('room_id');
+        $teacherConflicts = $this->findConflicts('teacher_id');
 
-        // TODO(模組三)：也檢查同一位老師同時段的衝突，並做成頁面
-        return view('todo', ['title' => '時間衝突課程（找到 '.$conflicts->count().' 組）', 'module' => '模組三']);
+        return view('admin.courses.conflicts', compact('roomConflicts', 'teacherConflicts'));
     }
 
     public function move(Request $request, Course $course)
     {
-        // TODO(模組三)：接收日曆拖拉後的新日期與時間（JSON），更新課程
-        abort(501);
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+        ]);
+
+        $course->update($data);
+
+        return response()->json(['message' => '課程時間已更新。']);
+    }
+
+    /** @return Collection<int, Collection<int, Course>> */
+    private function findConflicts(string $field): Collection
+    {
+        $courses = Course::with(['teacher', 'room'])
+            ->whereNotNull($field)
+            ->orderBy($field)
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->get();
+
+        $groups = collect();
+        $byResourceAndDate = $courses->groupBy(fn (Course $course) => implode('|', [
+            $course->getAttribute($field),
+            $course->date->toDateString(),
+        ]));
+
+        foreach ($byResourceAndDate as $sameResourceAndDate) {
+            $group = collect();
+            $groupEnd = null;
+
+            foreach ($sameResourceAndDate as $course) {
+                $start = $this->timeToMinutes($course->start_time);
+                $end = $this->timeToMinutes($course->end_time);
+
+                if ($group->isNotEmpty() && $start >= $groupEnd) {
+                    if ($group->count() > 1) {
+                        $groups->push($group);
+                    }
+
+                    $group = collect();
+                    $groupEnd = null;
+                }
+
+                $group->push($course);
+                $groupEnd = max($groupEnd ?? $end, $end);
+            }
+
+            if ($group->count() > 1) {
+                $groups->push($group);
+            }
+        }
+
+        return $groups;
+    }
+
+    private function timeToMinutes(string $time): int
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', $time));
+
+        return $hours * 60 + $minutes;
     }
 }
