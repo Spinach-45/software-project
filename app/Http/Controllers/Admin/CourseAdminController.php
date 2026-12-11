@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Reservation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 【模組三：志願排課】管理員功能
@@ -23,26 +26,108 @@ class CourseAdminController extends Controller
 
     public function conflicts()
     {
-        // 同一間教室、同一天、時間重疊的課程
-        $conflicts = Course::query()
-            ->from('courses as a')
-            ->join('courses as b', function ($join) {
-                $join->on('a.room_id', '=', 'b.room_id')
-                    ->on('a.date', '=', 'b.date')
-                    ->on('a.id', '<', 'b.id')
-                    ->on('a.start_time', '<', 'b.end_time')
-                    ->on('b.start_time', '<', 'a.end_time');
-            })
-            ->select('a.id as course_a', 'b.id as course_b')
-            ->get();
+        $roomConflicts = $this->findConflicts('room_id');
+        $teacherConflicts = $this->findConflicts('teacher_id');
 
-        // TODO(模組三)：也檢查同一位老師同時段的衝突，並做成頁面
-        return view('todo', ['title' => '時間衝突課程（找到 '.$conflicts->count().' 組）', 'module' => '模組三']);
+        return view('admin.courses.conflicts', compact('roomConflicts', 'teacherConflicts'));
     }
 
     public function move(Request $request, Course $course)
     {
-        // TODO(模組三)：接收日曆拖拉後的新日期與時間（JSON），更新課程
-        abort(501);
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'regex:/^(0[89]|1\d|2[01]):(00|30)$/'],
+            'end_time' => ['required', 'regex:/^((0[89]|1\d|2[01]):(00|30)|22:00)$/', 'after:start_time'],
+        ], [
+            'date.required' => '請提供課程日期。',
+            'date.date_format' => '課程日期格式不正確。',
+            'start_time.required' => '請提供開始時間。',
+            'start_time.regex' => '開始時間要在 08:00–21:30 之間，以 30 分鐘為單位。',
+            'end_time.required' => '請提供結束時間。',
+            'end_time.regex' => '結束時間要在 08:30–22:00 之間，以 30 分鐘為單位。',
+            'end_time.after' => '結束時間必須晚於開始時間。',
+        ]);
+
+        $this->ensureNoReservationConflict($course, $data);
+        $course->update($data);
+
+        return response()->json(['message' => '課程時間已更新。']);
+    }
+
+    private function ensureNoReservationConflict(Course $course, array $data): void
+    {
+        if ($course->room_id === null) {
+            return;
+        }
+
+        $conflict = Reservation::query()
+            ->where('room_id', $course->room_id)
+            ->whereDate('date', $data['date'])
+            ->whereIn('status', Reservation::OCCUPYING)
+            ->get()
+            ->first(fn (Reservation $reservation) => Reservation::overlaps(
+                $reservation->start_time,
+                $reservation->end_time,
+                $data['start_time'],
+                $data['end_time'],
+            ));
+
+        if ($conflict !== null) {
+            throw ValidationException::withMessages([
+                'course' => '此教室時段已有已通過的預約（'.Reservation::hhmm($conflict->start_time).'–'.Reservation::hhmm($conflict->end_time).'），課程無法移至此時段。',
+            ]);
+        }
+    }
+
+    /** @return Collection<int, Collection<int, Course>> */
+    private function findConflicts(string $field): Collection
+    {
+        $courses = Course::with(['teacher', 'room'])
+            ->whereNotNull($field)
+            ->orderBy($field)
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->get();
+
+        $groups = collect();
+        $byResourceAndDate = $courses->groupBy(fn (Course $course) => implode('|', [
+            $course->getAttribute($field),
+            $course->date->toDateString(),
+        ]));
+
+        foreach ($byResourceAndDate as $sameResourceAndDate) {
+            $group = collect();
+            $groupEnd = null;
+
+            foreach ($sameResourceAndDate as $course) {
+                $start = $this->timeToMinutes($course->start_time);
+                $end = $this->timeToMinutes($course->end_time);
+
+                if ($group->isNotEmpty() && $start >= $groupEnd) {
+                    if ($group->count() > 1) {
+                        $groups->push($group);
+                    }
+
+                    $group = collect();
+                    $groupEnd = null;
+                }
+
+                $group->push($course);
+                $groupEnd = max($groupEnd ?? $end, $end);
+            }
+
+            if ($group->count() > 1) {
+                $groups->push($group);
+            }
+        }
+
+        return $groups;
+    }
+
+    private function timeToMinutes(string $time): int
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', $time));
+
+        return $hours * 60 + $minutes;
     }
 }

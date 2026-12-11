@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Courses;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Reservation;
 use App\Models\Room;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 【模組三：志願排課】負責人：（待填）
@@ -19,49 +24,280 @@ class CourseController extends Controller
 {
     public function index(Request $request)
     {
-        $courses = $request->user()->courses()->with('room')->orderBy('date')->orderBy('start_time')->get();
+        $query = Course::query()->with(['room', 'teacher']);
+        if (! $request->user()->isAdmin()) {
+            $query->where('teacher_id', $request->user()->id);
+        }
 
-        return view('courses.index', compact('courses'));
+        $courses = $query->orderBy('date')->orderBy('start_time')->get();
+        $isAdmin = $request->user()->isAdmin();
+
+        return view('courses.index', compact('courses', 'isAdmin'));
     }
 
-    public function calendar()
+    public function calendar(Request $request)
     {
-        // TODO(模組三)：週日曆（可考慮 FullCalendar），管理員可 drag & drop 改時間（呼叫 Admin\CourseAdminController@move）
-        return view('todo', ['title' => '排課週日曆', 'module' => '模組三']);
+        $validated = $request->validate([
+            'week' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $weekStart = Carbon::parse($validated['week'] ?? now()->toDateString())->startOfWeek();
+        $weekEnd = $weekStart->copy()->endOfWeek();
+        $days = collect(range(0, 6))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
+        $courses = Course::with(['teacher', 'room'])
+            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->orderBy('start_time')
+            ->get();
+
+        $startMinute = Reservation::OPEN_HOUR * 60;
+        $endMinute = Reservation::CLOSE_HOUR * 60;
+
+        $slots = [];
+        for ($minute = $startMinute; $minute < $endMinute; $minute += 30) {
+            $slots[] = [
+                'start' => $this->formatMinutes($minute),
+                'end' => $this->formatMinutes(min($minute + 30, $endMinute)),
+            ];
+        }
+
+        $dayEvents = [];
+        $outsideCourses = [];
+        foreach ($courses as $course) {
+            $start = $this->timeToMinutes($course->start_time);
+            $end = $this->timeToMinutes($course->end_time);
+            $day = $course->date->format('Y-m-d');
+
+            if ($start < $startMinute || $end > $endMinute) {
+                $outsideCourses[] = $course;
+
+                continue;
+            }
+
+            $dayEvents[$day][] = [
+                'course' => $course,
+                'top' => ($start - $startMinute) * 2,
+                'height' => ($end - $start) * 2,
+                'start' => $start,
+                'end' => $end,
+            ];
+        }
+
+        $coursesByDay = [];
+        foreach ($dayEvents as $day => $events) {
+            usort($events, fn (array $first, array $second) => $first['start'] <=> $second['start']);
+            $clusters = [];
+
+            foreach ($events as $event) {
+                $lastCluster = count($clusters) - 1;
+                if ($lastCluster < 0 || $event['start'] >= $clusters[$lastCluster]['end']) {
+                    $clusters[] = ['end' => $event['end'], 'events' => [$event]];
+                } else {
+                    $clusters[$lastCluster]['events'][] = $event;
+                    $clusters[$lastCluster]['end'] = max($clusters[$lastCluster]['end'], $event['end']);
+                }
+            }
+
+            foreach ($clusters as $cluster) {
+                $laneEnds = [];
+                $clusterEvents = [];
+                foreach ($cluster['events'] as $event) {
+                    $lane = 0;
+                    while (isset($laneEnds[$lane]) && $laneEnds[$lane] > $event['start']) {
+                        $lane++;
+                    }
+                    $laneEnds[$lane] = $event['end'];
+                    $event['lane'] = $lane;
+                    $clusterEvents[] = $event;
+                }
+
+                $laneCount = count($laneEnds);
+                foreach ($clusterEvents as $event) {
+                    $event['left'] = 100 * $event['lane'] / $laneCount;
+                    $event['width'] = 100 / $laneCount;
+                    $coursesByDay[$day][] = $event;
+                }
+            }
+        }
+
+        $isAdmin = $request->user()->isAdmin();
+
+        return view('courses.calendar', compact(
+            'courses',
+            'coursesByDay',
+            'days',
+            'isAdmin',
+            'startMinute',
+            'endMinute',
+            'outsideCourses',
+            'slots',
+            'weekStart',
+        ));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        // TODO(模組三)：新增課程表單
-        return view('todo', ['title' => '新增課程', 'module' => '模組三']);
+        $rooms = Room::orderBy('code')->get();
+        $teachers = $request->user()->isAdmin()
+            ? $this->availableTeachers()
+            : collect();
+        $course = new Course;
+
+        return view('courses.create', compact('course', 'rooms', 'teachers'));
     }
 
     public function store(Request $request)
     {
-        // TODO(模組三)
-        abort(501);
+        $data = $request->validate($this->courseRules($request), $this->validationMessages());
+        $this->ensureNoReservationConflict($data);
+        $data['teacher_id'] = $request->user()->isAdmin()
+            ? ($data['teacher_id'] ?? null)
+            : $request->user()->id;
+
+        Course::create($data);
+
+        return redirect($this->courseListUrl($request))->with('status', '課程已新增。');
     }
 
     public function edit(Request $request, Course $course)
     {
         $this->authorizeOwner($request, $course);
+        $rooms = Room::orderBy('code')->get();
+        $teachers = $request->user()->isAdmin()
+            ? $this->availableTeachers($course->teacher_id)
+            : collect();
 
-        // TODO(模組三)：編輯課程表單
-        return view('todo', ['title' => "編輯課程 {$course->name}", 'module' => '模組三']);
+        return view('courses.edit', compact('course', 'rooms', 'teachers'));
     }
 
     public function update(Request $request, Course $course)
     {
         $this->authorizeOwner($request, $course);
-        // TODO(模組三)
-        abort(501);
+        $data = $request->validate($this->courseRules($request, $course->teacher_id), $this->validationMessages());
+        $this->ensureNoReservationConflict($data);
+        if (! $request->user()->isAdmin()) {
+            $data['teacher_id'] = $request->user()->id;
+        }
+
+        $course->update($data);
+
+        return redirect($this->courseListUrl($request))->with('status', '課程已更新。');
     }
 
     public function destroy(Request $request, Course $course)
     {
         $this->authorizeOwner($request, $course);
-        // TODO(模組三)
-        abort(501);
+        $course->delete();
+
+        return redirect($this->courseListUrl($request))->with('status', '課程已刪除。');
+    }
+
+    private function courseRules(Request $request, ?int $includeTeacherId = null): array
+    {
+        $rules = [
+            'name' => ['required', 'string', 'max:255'],
+            'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'regex:/^(0[89]|1\d|2[01]):(00|30)$/'],
+            'end_time' => ['required', 'regex:/^((0[89]|1\d|2[01]):(00|30)|22:00)$/', 'after:start_time'],
+            'note' => ['nullable', 'string'],
+        ];
+
+        if ($request->user()->isAdmin()) {
+            $rules['teacher_id'] = [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) use ($includeTeacherId) {
+                    $query->where(function ($teacherQuery) {
+                        $teacherQuery->where('role', 'teacher')->where('status', 'approved');
+                    });
+                    if ($includeTeacherId !== null) {
+                        $query->orWhere('id', $includeTeacherId);
+                    }
+                }),
+            ];
+        }
+
+        return $rules;
+    }
+
+    private function validationMessages(): array
+    {
+        return [
+            'name.required' => '請輸入課程名稱。',
+            'name.string' => '課程名稱格式不正確。',
+            'name.max' => '課程名稱不可超過 255 個字。',
+            'room_id.integer' => '請選擇有效的教室。',
+            'room_id.exists' => '選擇的教室不存在。',
+            'date.required' => '請選擇課程日期。',
+            'date.date_format' => '課程日期格式不正確。',
+            'start_time.required' => '請選擇開始時間。',
+            'start_time.date_format' => '開始時間格式不正確。',
+            'start_time.regex' => '開始時間要在 08:00–21:30 之間，以 30 分鐘為單位。',
+            'end_time.required' => '請選擇結束時間。',
+            'end_time.date_format' => '結束時間格式不正確。',
+            'end_time.regex' => '結束時間要在 08:30–22:00 之間，以 30 分鐘為單位。',
+            'end_time.after' => '結束時間必須晚於開始時間。',
+            'teacher_id.integer' => '請選擇有效的老師。',
+            'teacher_id.exists' => '選擇的老師帳號無效。',
+        ];
+    }
+
+    private function availableTeachers(?int $includeTeacherId = null)
+    {
+        return User::query()
+            ->where(function ($query) use ($includeTeacherId) {
+                $query->where(function ($teacherQuery) {
+                    $teacherQuery->where('role', 'teacher')->where('status', 'approved');
+                });
+                if ($includeTeacherId !== null) {
+                    $query->orWhereKey($includeTeacherId);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function ensureNoReservationConflict(array $data): void
+    {
+        if (empty($data['room_id'])) {
+            return;
+        }
+
+        $conflict = Reservation::query()
+            ->where('room_id', $data['room_id'])
+            ->whereDate('date', $data['date'])
+            ->whereIn('status', Reservation::OCCUPYING)
+            ->get()
+            ->first(fn (Reservation $reservation) => Reservation::overlaps(
+                $reservation->start_time,
+                $reservation->end_time,
+                $data['start_time'],
+                $data['end_time'],
+            ));
+
+        if ($conflict !== null) {
+            throw ValidationException::withMessages([
+                'room_id' => '此教室時段已有已通過的預約（'.Reservation::hhmm($conflict->start_time).'–'.Reservation::hhmm($conflict->end_time).'），請調整課程時間或教室。',
+            ]);
+        }
+    }
+
+    private function courseListUrl(Request $request): string
+    {
+        return $request->user()->isAdmin()
+            ? route('admin.courses.index')
+            : route('courses.index');
+    }
+
+    private function timeToMinutes(string $time): int
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', $time));
+
+        return $hours * 60 + $minutes;
+    }
+
+    private function formatMinutes(int $minutes): string
+    {
+        return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
 
     /** 老師只能調整自己的課程；管理員可調整全部 */
