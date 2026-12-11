@@ -55,7 +55,8 @@ class ReservationReviewController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('status', '已'.Reservation::STATUSES[$data['decision']].'：'.$this->label($reservation));
+        // STATUSES 的文字本身就是「已通過」「已退件」，前面不用再加「已」
+        return back()->with('status', Reservation::STATUSES[$data['decision']].'：'.$this->label($reservation));
     }
 
     public function checkout(Reservation $reservation)
