@@ -2,9 +2,19 @@
 
 @section('title', '課程時間衝突')
 
+@push('head')
+    <style>
+        .course-navigation { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+        .course-navigation .navigation-button { display: inline-block; padding: 8px 12px; color: #fff; background: var(--primary); border-radius: 4px; }
+        .course-navigation .navigation-button:hover { color: #fff; background: var(--primary-dark); text-decoration: none; }
+    </style>
+@endpush
+
 @section('content')
     <h1>課程時間衝突</h1>
-    <p><a href="{{ route('admin.courses.index') }}">返回課程管理</a></p>
+    <nav class="course-navigation" aria-label="課程導覽">
+        <a class="navigation-button" href="{{ route('admin.courses.index') }}">返回課程管理</a>
+    </nav>
 
     <h2>教室衝突</h2>
     <div style="overflow-x:auto">
