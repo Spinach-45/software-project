@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Storage;
 
 class RoomController extends Controller
 {
-    // 顯示所有教室
     public function index()
     {
         $rooms = Room::orderBy('code')->get();
@@ -18,22 +17,16 @@ class RoomController extends Controller
         return view('admin.rooms.index', compact('rooms'));
     }
 
-    // 顯示新增教室表單
     public function create()
     {
         return view('admin.rooms.create');
     }
 
-    // 新增教室 + 上傳 360 全景照片
+    // 新增教室及照片
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'code' => [
-                'required',
-                'string',
-                'max:255',
-                'unique:rooms,code',
-            ],
+            'code' => ['required', 'string', 'max:255', 'unique:rooms,code'],
             'name' => ['required', 'string', 'max:255'],
             'floor' => ['nullable', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'max:255'],
@@ -43,6 +36,14 @@ class RoomController extends Controller
             'map_x' => ['nullable', 'numeric', 'between:0,100'],
             'map_y' => ['nullable', 'numeric', 'between:0,100'],
             'is_reservable' => ['nullable', 'boolean'],
+
+            'cover_image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
+
             'panorama_image' => [
                 'nullable',
                 'image',
@@ -51,14 +52,24 @@ class RoomController extends Controller
             ],
         ]);
 
-        // 儲存照片
+        // Automatically save cover image
+        if ($request->hasFile('cover_image')) {
+            $validated['image_path'] = $request
+                ->file('cover_image')
+                ->store('room-covers', 'public');
+        }
+
+        // Automatically save panorama image
         if ($request->hasFile('panorama_image')) {
             $validated['panorama_path'] = $request
                 ->file('panorama_image')
                 ->store('panoramas', 'public');
         }
 
-        unset($validated['panorama_image']);
+        unset(
+            $validated['cover_image'],
+            $validated['panorama_image']
+        );
 
         $validated['is_reservable'] =
             $request->boolean('is_reservable');
@@ -70,13 +81,12 @@ class RoomController extends Controller
             ->with('status', '教室新增成功！');
     }
 
-    // 顯示編輯教室表單
     public function edit(Room $room)
     {
         return view('admin.rooms.edit', compact('room'));
     }
 
-    // 更新教室資料 + 更換 360 全景照片
+    // Update room information and photos
     public function update(Request $request, Room $room)
     {
         $validated = $request->validate([
@@ -95,6 +105,14 @@ class RoomController extends Controller
             'map_x' => ['nullable', 'numeric', 'between:0,100'],
             'map_y' => ['nullable', 'numeric', 'between:0,100'],
             'is_reservable' => ['nullable', 'boolean'],
+
+            'cover_image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
+
             'panorama_image' => [
                 'nullable',
                 'image',
@@ -103,11 +121,27 @@ class RoomController extends Controller
             ],
         ]);
 
-        // 更換照片時刪除舊照片
+        // Replace cover image only when a new one is uploaded
+        if ($request->hasFile('cover_image')) {
+
+            if (
+                $room->image_path &&
+                str_starts_with($room->image_path, 'room-covers/')
+            ) {
+                Storage::disk('public')->delete($room->image_path);
+            }
+
+            $validated['image_path'] = $request
+                ->file('cover_image')
+                ->store('room-covers', 'public');
+        }
+
+        // Replace panorama only when a new one is uploaded
         if ($request->hasFile('panorama_image')) {
+
             if (
                 $room->panorama_path &&
-                Storage::disk('public')->exists($room->panorama_path)
+                str_starts_with($room->panorama_path, 'panoramas/')
             ) {
                 Storage::disk('public')->delete($room->panorama_path);
             }
@@ -117,7 +151,10 @@ class RoomController extends Controller
                 ->store('panoramas', 'public');
         }
 
-        unset($validated['panorama_image']);
+        unset(
+            $validated['cover_image'],
+            $validated['panorama_image']
+        );
 
         $validated['is_reservable'] =
             $request->boolean('is_reservable');
@@ -129,36 +166,40 @@ class RoomController extends Controller
             ->with('status', '教室資料更新成功！');
     }
 
-    // 刪除教室
     public function destroy(Room $room)
     {
-        // 檢查預約紀錄
         if ($room->reservations()->exists()) {
             return redirect()
                 ->route('admin.rooms.index')
                 ->withErrors([
-                    'room' => '此教室仍有預約紀錄，無法刪除。',
+                    'room' => '此教室仍有預約紀錄，無法刪除。'
                 ]);
         }
 
-        // 檢查課程紀錄
         if ($room->courses()->exists()) {
             return redirect()
                 ->route('admin.rooms.index')
                 ->withErrors([
-                    'room' => '此教室仍有課程使用，無法刪除。',
+                    'room' => '此教室仍有課程使用，無法刪除。'
                 ]);
         }
 
-        // 刪除照片
+        // Delete uploaded cover
+        if (
+            $room->image_path &&
+            str_starts_with($room->image_path, 'room-covers/')
+        ) {
+            Storage::disk('public')->delete($room->image_path);
+        }
+
+        // Delete uploaded panorama
         if (
             $room->panorama_path &&
-            Storage::disk('public')->exists($room->panorama_path)
+            str_starts_with($room->panorama_path, 'panoramas/')
         ) {
             Storage::disk('public')->delete($room->panorama_path);
         }
 
-        // 刪除資料
         $room->delete();
 
         return redirect()

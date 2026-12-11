@@ -252,6 +252,7 @@
                     <label class="form-label">樓層</label>
                     <select name="floor" class="form-select">
                         <option value="">全部樓層</option>
+
                         @foreach ($floors as $floor)
                             <option value="{{ $floor }}"
                                 {{ request('floor') == $floor ? 'selected' : '' }}>
@@ -265,6 +266,7 @@
                     <label class="form-label">空間類型</label>
                     <select name="type" class="form-select">
                         <option value="">全部類型</option>
+
                         @foreach ($types as $type)
                             <option value="{{ $type }}"
                                 {{ request('type') == $type ? 'selected' : '' }}>
@@ -319,33 +321,14 @@
         @forelse ($rooms as $room)
 
             @php
-                $roomImage = $room->image_url
-                    ?? $room->image_path
-                    ?? null;
+                // Cover image is stored inside public/images/room/
+                $roomImage = $room->image_path;
 
-                $roomImageUrl = null;
+                $hasRoomImage = $roomImage
+                    && file_exists(public_path(ltrim($roomImage, '/')));
 
-                if ($roomImage) {
-                    $roomImageUrl = \Illuminate\Support\Str::startsWith(
-                        $roomImage,
-                        ['http://', 'https://']
-                    )
-                        ? $roomImage
-                        : asset(ltrim($roomImage, '/'));
-                }
-
-                $roomNumber = preg_replace(
-                    '/\D+/',
-                    '',
-                    (string) $room->code
-                );
-
-                $panoramaPath = $roomNumber
-                    ? 'images/panoramas/' . $roomNumber . 'panorama.webp'
-                    : null;
-
-                $hasPanorama = $panoramaPath
-                    && file_exists(public_path($panoramaPath));
+                // Check panorama availability from database
+                $hasPanorama = !empty($room->panorama_path);
             @endphp
 
             <div class="col-md-6 col-lg-4">
@@ -355,20 +338,12 @@
 
                     <div class="space-card">
 
-                        {{-- ROOM PHOTO --}}
-                        @if ($roomImageUrl)
+                        {{-- ROOM COVER IMAGE --}}
+                        @if ($hasRoomImage)
                             <img
-                                src="{{ $roomImageUrl }}"
-                                class="space-photo"
+                                src="{{ asset(ltrim($roomImage, '/')) }}"
                                 alt="{{ $room->name }}"
-                                loading="lazy"
-                                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-
-                            <div class="space-photo-placeholder"
-                                 style="display:none;">
-                                <span>⌂</span>
-                                <small>尚無教室照片</small>
-                            </div>
+                                class="space-photo">
                         @else
                             <div class="space-photo-placeholder">
                                 <span>⌂</span>
