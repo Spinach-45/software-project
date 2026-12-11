@@ -44,7 +44,9 @@ class CourseController extends Controller
         $weekEnd = $weekStart->copy()->endOfWeek();
         $days = collect(range(0, 6))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
         $courses = Course::with(['teacher', 'room'])
-            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            // 用 whereDate：SQLite 會把日期存成「Y-m-d 00:00:00」，whereBetween 會漏掉週日
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $weekEnd->toDateString())
             ->orderBy('start_time')
             ->get();
 
