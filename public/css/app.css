@@ -72,7 +72,7 @@ button { background: var(--primary); color: #fff; border-color: var(--primary); 
 button:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 button.link { color: var(--primary); }
 button.link:hover { background: none; color: var(--primary-dark); }
-.google-button { display: block; text-align: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; color: var(--heading); background: #fff; }
+.google-button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; color: var(--heading); background: #fff; }
 .google-button:hover { background: var(--bg-soft); border-color: var(--primary); text-decoration: none; }
 .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
 .alert.success { background: #e3f9e5; color: #1b5e20; }
