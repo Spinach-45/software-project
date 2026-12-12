@@ -8,12 +8,13 @@
     @foreach (['待審核' => $pending, '所有帳號' => $others] as $heading => $users)
         <h2>{{ $heading }}（{{ $users->count() }}）</h2>
         <table>
-            <thead><tr><th>姓名</th><th>Email</th><th>註冊時間</th><th>角色</th><th>狀態</th><th></th></tr></thead>
+            <thead><tr><th>姓名</th><th>Email</th><th>電話</th><th>註冊時間</th><th>角色</th><th>狀態</th><th></th></tr></thead>
             <tbody>
             @forelse ($users as $user)
                 <tr>
                         <td>{{ $user->name }}</td>
                         <td>{{ $user->email }}</td>
+                        <td>{{ $user->phone ?? '—' }}</td>
                         <td>{{ $user->created_at->format('Y-m-d H:i') }}</td>
                         <td>
                             <select name="role" form="user-{{ $user->id }}">
@@ -37,7 +38,7 @@
                         </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="muted">沒有資料</td></tr>
+                <tr><td colspan="7" class="muted">沒有資料</td></tr>
             @endforelse
             </tbody>
         </table>
