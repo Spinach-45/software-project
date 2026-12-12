@@ -34,6 +34,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 */
 Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces.index');
 Route::get('/spaces/map', [SpaceController::class, 'map'])->name('spaces.map');
+Route::get('/spaces/usage', [SpaceController::class, 'usage'])->name('spaces.usage');
 Route::get('/spaces/{room}', [SpaceController::class, 'show'])->name('spaces.show');
 
 Route::middleware('auth')->group(function () {

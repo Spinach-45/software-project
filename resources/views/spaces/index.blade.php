@@ -5,11 +5,6 @@
 
 @push('head')
 <style>
-    .space-tabs { display: flex; gap: 8px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
-    .space-tabs a { padding: 8px 18px; font-weight: 600; color: var(--text); border-bottom: 3px solid transparent; margin-bottom: -2px; }
-    .space-tabs a:hover { color: var(--primary); text-decoration: none; }
-    .space-tabs a.active { color: var(--primary-dark); border-bottom-color: var(--primary); }
-
     .plan-floors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .plan-floors a { min-width: 52px; padding: 6px 12px; text-align: center; border: 1px solid var(--border); border-radius: 6px; font-weight: 600; color: var(--text); background: #fff; }
     .plan-floors a:hover { border-color: var(--primary); color: var(--primary); text-decoration: none; }
@@ -49,10 +44,7 @@
         </p>
     </div>
 
-    <nav class="space-tabs">
-        <a href="{{ route('spaces.index', ['floor' => $planFloor]) }}" @class(['active' => $tab === 'map'])>樓層平面圖</a>
-        <a href="{{ route('spaces.index', ['view' => 'list']) }}" @class(['active' => $tab === 'list'])>教室列表</a>
-    </nav>
+    @include('spaces.partials.tabs', ['active' => $tab])
 
     @if ($tab === 'map')
         @include('spaces.partials.floor-plan')

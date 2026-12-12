@@ -21,6 +21,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // 管院教室排課檢視的公開唯讀後端（網址取自該頁面的 config.js）
+    'college_schedule' => [
+        'url' => env('COLLEGE_SCHEDULE_URL', 'https://script.google.com/macros/s/AKfycbxiYn6ijpuFwcPi8qwm8NLTl1hrIYLvELwiCMWMmyf1yD2Ghgpt3Ah-2qZkAFuGeMPi/exec'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
