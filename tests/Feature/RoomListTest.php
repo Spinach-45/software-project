@@ -15,7 +15,7 @@ class RoomListTest extends TestCase
     {
         $room = Room::create(['code' => 'M115', 'name' => '一般教室 115', 'equipment' => '投影機、投影螢幕、無線網路、白板、有線麥克風']);
 
-        $this->get('/spaces?view=list')->assertOk()->assertSee('投影螢幕')->assertSee('等 5 項');
+        $this->get('/spaces?view=list')->assertOk()->assertSee('投影機・投影螢幕・無線網路・白板・有線麥克風');
         $this->get('/spaces/' . $room->id)->assertOk()->assertSee('有線麥克風');
     }
 

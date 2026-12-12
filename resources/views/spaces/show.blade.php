@@ -19,31 +19,15 @@
             background: #e5e7eb;
         }
 
-        .room-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .room-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-        .room-hero { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; }
-        .room-hero-empty { display: flex; align-items: center; justify-content: center; background: var(--bg-soft); color: var(--muted); }
-        .room-side { display: flex; flex-direction: column; gap: 18px; }
-        .room-box { padding: 16px 20px; border: 1px solid var(--border); border-radius: 16px; }
-        .room-box h2 { margin: 0 0 10px; font-size: 18px; }
-        .room-box dl { margin: 0; }
-        .room-tag { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 8px; background: var(--bg-soft); font-size: 14px; }
-        @media (max-width: 760px) { .room-layout { grid-template-columns: 1fr; } }
-
-        .room-photos {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-            gap: 12px;
-            margin: 12px 0;
-        }
-
-        .room-photos img {
-            display: block;
-            width: 100%;
-            height: 180px;
-            object-fit: cover;
-            border-radius: 10px;
-        }
+        .room-gallery { max-width: 760px; }
+        #gallery-main { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+        .room-thumbs { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
+        .room-thumbs button { flex: none; padding: 0; border: 3px solid transparent; border-radius: 0; background: none; cursor: pointer; line-height: 0; }
+        .room-thumbs button.active { border-color: var(--primary); }
+        .room-thumbs img { width: 92px; height: 64px; object-fit: cover; }
+        .room-spec th { width: 110px; white-space: nowrap; }
+        .room-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
+        .room-checks li::before { content: '✓ '; color: var(--primary); font-weight: 700; }
 
         .panorama-error {
             color: red;
@@ -61,68 +45,53 @@
         $photoSource = config('room_photos.' . \App\Http\Controllers\Spaces\SpaceController::planCode($room->code));
     @endphp
 
-    <div class="room-head">
-        <h1>{{ $room->code }} {{ $room->name }}</h1>
-        <a href="{{ route('spaces.index', ['view' => 'list']) }}">回教室列表</a>
-    </div>
+    <p><a href="{{ route('spaces.index', ['view' => 'list']) }}">← 回教室列表</a></p>
+    <h1>{{ $room->code }} {{ $room->name }}</h1>
 
-    <div class="room-layout">
-        <div>
-            @if ($photos)
-                <a href="{{ $photos[0] }}" target="_blank" rel="noopener">
-                    <img class="room-hero" src="{{ $photos[0] }}" alt="{{ $room->name }}">
-                </a>
-            @else
-                <div class="room-hero room-hero-empty">目前沒有這間教室的照片</div>
+    {{-- 照片：點縮圖換大圖 --}}
+    @if ($photos)
+        <div class="room-gallery">
+            <a id="gallery-link" href="{{ $photos[0] }}" target="_blank" rel="noopener">
+                <img id="gallery-main" src="{{ $photos[0] }}" alt="{{ $room->name }}">
+            </a>
+            @if (count($photos) > 1)
+                <div class="room-thumbs">
+                    @foreach ($photos as $i => $url)
+                        <button type="button" @class(['active' => $i === 0]) data-photo="{{ $url }}">
+                            <img src="{{ $url }}" alt="照片 {{ $i + 1 }}" loading="lazy">
+                        </button>
+                    @endforeach
+                </div>
             @endif
         </div>
-
-        <div class="room-side">
-            <section class="room-box">
-                <h2>基本資料</h2>
-                <dl class="info">
-                    <dt>樓層</dt>
-                    <dd>{{ $room->floor ?? '—' }}</dd>
-
-                    <dt>類型</dt>
-                    <dd>{{ $room->type ?? '—' }}</dd>
-
-                    <dt>容納人數</dt>
-                    <dd>{{ $room->capacity ?? '—' }}</dd>
-
-                    <dt>開放借用</dt>
-                    <dd>{{ $room->is_reservable ? '是' : '否' }}</dd>
-
-                    <dt>說明</dt>
-                    <dd>{{ $room->description ?? '—' }}</dd>
-                </dl>
-            </section>
-
-            <section class="room-box">
-                <h2>設備</h2>
-                @forelse ($room->equipmentList() as $item)
-                    <span class="room-tag">{{ $item }}</span>
-                @empty
-                    <p class="muted">尚未登錄設備。</p>
-                @endforelse
-            </section>
-        </div>
-    </div>
-
-    @if (count($photos) > 1)
-        <h2>教室照片</h2>
-        <div class="room-photos">
-            @foreach ($photos as $i => $url)
-                <a href="{{ $url }}" target="_blank" rel="noopener">
-                    <img src="{{ $url }}" alt="{{ $room->name }} 照片 {{ $i + 1 }}" loading="lazy">
-                </a>
-            @endforeach
-        </div>
+        @if ($photoSource)
+            <p class="muted">照片來源：<a href="{{ $photoSource }}" target="_blank" rel="noopener">學校網頁</a></p>
+        @endif
+    @else
+        <p class="muted">目前沒有這間教室的照片。</p>
     @endif
 
-    @if ($photos && $photoSource)
-        <p class="muted">照片來源：<a href="{{ $photoSource }}" target="_blank" rel="noopener">學校網頁</a></p>
-    @endif
+    <table class="room-spec">
+        <tbody>
+            <tr><th>樓層</th><td>{{ $room->floor ?? '—' }}</td><th>類型</th><td>{{ $room->type ?? '—' }}</td></tr>
+            <tr><th>容納人數</th><td>{{ $room->capacity ?? '—' }}</td><th>開放借用</th><td>{{ $room->is_reservable ? '是' : '否' }}</td></tr>
+            <tr>
+                <th>設備</th>
+                <td colspan="3">
+                    @if ($room->equipmentList())
+                        <ul class="room-checks">
+                            @foreach ($room->equipmentList() as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        尚未登錄設備。
+                    @endif
+                </td>
+            </tr>
+            <tr><th>說明</th><td colspan="3">{{ $room->description ?? '—' }}</td></tr>
+        </tbody>
+    </table>
 
     <h2>360 全景照片</h2>
 
@@ -139,6 +108,18 @@
 @endsection
 
 @push('scripts')
+
+    <script>
+        document.querySelectorAll('.room-thumbs button').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('gallery-main').src = button.dataset.photo;
+                document.getElementById('gallery-link').href = button.dataset.photo;
+                document.querySelectorAll('.room-thumbs button').forEach(function (b) {
+                    b.classList.toggle('active', b === button);
+                });
+            });
+        });
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 

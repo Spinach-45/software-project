@@ -59,13 +59,19 @@ class SpaceController extends Controller
             ->orderBy('floor')
             ->pluck('floor');
 
+        // 側欄各樓層的教室數
+        $floorCounts = Room::whereNotNull('floor')
+            ->selectRaw('floor, count(*) as total')
+            ->groupBy('floor')
+            ->pluck('total', 'floor');
+
         $types = Room::whereNotNull('type')
             ->distinct()
             ->orderBy('type')
             ->pluck('type');
 
         return view('spaces.index', array_merge(
-            compact('tab', 'rooms', 'floors', 'types'),
+            compact('tab', 'rooms', 'floors', 'floorCounts', 'types'),
             $this->floorPlan($request)
         ));
     }

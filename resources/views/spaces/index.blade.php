@@ -32,30 +32,39 @@
     .plan-rooms a { padding: 4px 12px; border: 1px solid var(--primary); border-radius: 999px; font-size: 14px; }
     .plan-rooms a:hover { background: var(--primary); color: #fff; text-decoration: none; }
 
-    .room-filter { padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(15, 15, 48, .05); }
-    .floor-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .floor-chips a { padding: 5px 16px; border-radius: 999px; background: var(--bg-soft); color: var(--heading); font-weight: 600; font-size: 14px; }
-    .floor-chips a:hover { background: var(--primary-light); text-decoration: none; }
-    .floor-chips a.active { background: var(--primary-dark); color: #fff; }
-    .room-filter form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-    .room-filter label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 600; color: var(--heading); flex: 0 1 170px; }
-    .room-filter label:first-of-type { flex: 1 1 260px; }
-    .room-filter input, .room-filter select { font-size: 15px; font-weight: 400; border-radius: 10px; background: var(--bg-soft); }
-
-    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-    .room-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 14px; border: 1px solid var(--border); border-radius: 16px; background: #fff; color: var(--text); transition: transform .15s, box-shadow .15s; }
-    .room-item:hover { color: var(--text); text-decoration: none; transform: translateY(-3px); box-shadow: 0 10px 24px rgba(20, 94, 157, .16); }
-    .room-item > strong, .room-item > .room-meta, .room-item > .room-tags { padding: 0 8px; }
-    .room-item > strong { margin-top: 6px; color: var(--heading); font-size: 17px; line-height: 1.4; }
-    .room-item > strong span { font-weight: 500; color: var(--text); }
+    .room-browse { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; }
+    .room-side-filter { position: sticky; top: 12px; }
+    .room-side-filter form { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--bg-soft); border-top: 4px solid var(--primary); }
+    .room-side-filter label { display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; color: var(--heading); }
+    .room-side-filter input, .room-side-filter select { width: 100%; font-size: 15px; font-weight: 400; background: #fff; }
+    .floor-menu { margin-top: 14px; border-top: 1px solid var(--border); }
+    .floor-menu a { display: flex; justify-content: space-between; padding: 7px 12px; border-bottom: 1px solid var(--border); border-left: 4px solid transparent; color: var(--heading); }
+    .floor-menu a:hover { background: var(--bg-soft); text-decoration: none; }
+    .floor-menu a.active { border-left-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 700; }
+    .room-count { margin: 0; }
+    .floor-title { margin: 18px 0 4px; padding-bottom: 4px; border-bottom: 2px solid var(--primary); font-size: 20px; color: var(--primary-dark); }
+    .room-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 6px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .room-row:hover { background: var(--bg-soft); color: var(--text); text-decoration: none; }
+    .room-row:hover strong { color: var(--primary); }
+    .room-row img, .room-noimg { width: 132px; height: 88px; object-fit: cover; }
+    .room-noimg { display: flex; align-items: center; justify-content: center; background: var(--primary-light); color: var(--primary-dark); font-weight: 700; }
+    .room-main { display: flex; flex-direction: column; line-height: 1.5; }
+    .room-main strong { color: var(--heading); font-size: 17px; }
     .room-meta { font-size: 13px; color: var(--muted); }
-    .room-cover { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; }
-    .room-cover img { width: 100%; height: 100%; object-fit: cover; }
-    .room-noimg { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); background: repeating-linear-gradient(135deg, #f4f6f8, #f4f6f8 10px, #eceff2 10px, #eceff2 20px); }
-    .room-badge { position: absolute; top: 8px; right: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255, 255, 255, .92); color: var(--text); }
-    .room-badge.ok { background: #e3f9e5; color: #1b5e20; }
-    .room-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-    .room-tags span { padding: 1px 8px; border-radius: 6px; background: var(--bg-soft); font-size: 12px; }
+    .room-equip { font-size: 14px; }
+    .room-cap { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; color: var(--muted); }
+    .room-cap b { font-size: 24px; line-height: 1.1; color: var(--primary-dark); }
+    .room-cap em { font-style: normal; white-space: nowrap; }
+    .room-cap em.ok { color: #1b5e20; }
+    @media (max-width: 760px) {
+        .room-browse { grid-template-columns: 1fr; }
+        .room-side-filter { position: static; }
+        .floor-menu { display: flex; flex-wrap: wrap; }
+        .floor-menu a { gap: 8px; }
+        .room-row { grid-template-columns: 92px minmax(0, 1fr); }
+        .room-row img, .room-noimg { width: 92px; height: 68px; }
+        .room-cap { grid-column: 2; flex-direction: row; gap: 8px; align-items: baseline; }
+    }
 </style>
 @endpush
 
@@ -75,75 +84,84 @@
         @include('spaces.partials.floor-plan')
     @else
 
-    {{-- 搜尋與篩選 --}}
-    <div class="room-filter">
-        <nav class="floor-chips" aria-label="樓層">
-            @foreach (collect([''])->concat($floors->sortBy(fn ($f) => str_starts_with($f, 'B') ? '0' . $f : '1' . $f)) as $floor)
-                <a href="{{ route('spaces.index', array_filter(['view' => 'list', 'floor' => $floor] + request()->only('keyword', 'type', 'capacity'))) }}"
-                   @class(['active' => (string) request('floor') === (string) $floor])>{{ $floor === '' ? '全部樓層' : $floor }}</a>
-            @endforeach
-        </nav>
+    @php
+        // 地下室排最前面，其餘依樓層順序
+        $floorOrder = fn ($floor) => str_starts_with((string) $floor, 'B') ? '0' . $floor : '1' . $floor;
+        $groups = $rooms->groupBy(fn ($room) => $room->floor ?: '其他')->sortBy(fn ($items, $floor) => $floorOrder($floor));
+        $filtered = request()->hasAny(['keyword', 'floor', 'type', 'capacity']);
+    @endphp
 
-        <form action="{{ route('spaces.index') }}" method="GET">
-            <input type="hidden" name="view" value="list">
-            <input type="hidden" name="floor" value="{{ request('floor') }}">
-            <label>關鍵字
-                <input type="search" name="keyword" value="{{ request('keyword') }}" placeholder="代碼、名稱或設備">
-            </label>
-            <label>類型
-                <select name="type" onchange="this.form.submit()">
-                    <option value="">全部類型</option>
-                    @foreach ($types as $type)
-                        <option value="{{ $type }}" @selected(request('type') == $type)>{{ $type }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>容納人數
-                <select name="capacity" onchange="this.form.submit()">
-                    <option value="">不限</option>
-                    @foreach ([10, 20, 40, 60, 100] as $n)
-                        <option value="{{ $n }}" @selected((int) request('capacity') === $n)>{{ $n }} 人以上</option>
-                    @endforeach
-                </select>
-            </label>
-            <button type="submit">搜尋</button>
-        </form>
-    </div>
-
-    <p class="muted">共 {{ $rooms->count() }} 間教室
-        @if (request()->hasAny(['keyword', 'floor', 'type', 'capacity']))
-            ・<a href="{{ route('spaces.index', ['view' => 'list']) }}">清除條件</a>
-        @endif
-    </p>
-
-    <div class="room-grid">
-        @forelse ($rooms as $room)
-            @php($equipment = $room->equipmentList())
-            <a class="room-item" href="{{ route('spaces.show', $room) }}">
-                <span class="room-cover">
-                    @if ($photo = $room->photoUrls()[0] ?? null)
-                        <img src="{{ $photo }}" alt="" loading="lazy">
-                    @else
-                        <span class="room-noimg">尚無照片</span>
-                    @endif
-                    <span @class(['room-badge', 'ok' => $room->is_reservable])>{{ $room->is_reservable ? '可借用' : '不開放' }}</span>
-                </span>
-                <strong>{{ $room->code }} <span>{{ $room->name }}</span></strong>
-                <span class="room-meta">{{ $room->type ?? '其他' }}・{{ $room->floor ?? '—' }}@if ($room->capacity)・{{ $room->capacity }} 人@endif</span>
-                @if ($equipment)
-                    <span class="room-tags">
-                        @foreach (array_slice($equipment, 0, 4) as $item)
-                            <span>{{ $item }}</span>
+    <div class="room-browse">
+        {{-- 左側：搜尋與篩選 --}}
+        <aside class="room-side-filter">
+            <form action="{{ route('spaces.index') }}" method="GET">
+                <input type="hidden" name="view" value="list">
+                <input type="hidden" name="floor" value="{{ request('floor') }}">
+                <label>關鍵字
+                    <input type="search" name="keyword" value="{{ request('keyword') }}" placeholder="代碼、名稱或設備">
+                </label>
+                <label>空間類型
+                    <select name="type">
+                        <option value="">全部類型</option>
+                        @foreach ($types as $type)
+                            <option value="{{ $type }}" @selected(request('type') == $type)>{{ $type }}</option>
                         @endforeach
-                        @if (count($equipment) > 4)
-                            <span>等 {{ count($equipment) }} 項</span>
-                        @endif
-                    </span>
+                    </select>
+                </label>
+                <label>最低容納人數
+                    <input type="number" name="capacity" min="0" value="{{ request('capacity') }}" placeholder="不限">
+                </label>
+                <button type="submit">搜尋</button>
+            </form>
+
+            <nav class="floor-menu" aria-label="樓層">
+                @foreach (collect([''])->concat($floors->sortBy($floorOrder)) as $floor)
+                    <a href="{{ route('spaces.index', array_filter(['view' => 'list', 'floor' => $floor] + request()->only('keyword', 'type', 'capacity'))) }}"
+                       @class(['active' => (string) request('floor') === (string) $floor])>
+                        <span>{{ $floor === '' ? '全部樓層' : $floor }}</span>
+                        <span>{{ $floor === '' ? $floorCounts->sum() : ($floorCounts[$floor] ?? 0) }}</span>
+                    </a>
+                @endforeach
+            </nav>
+        </aside>
+
+        {{-- 右側：依樓層分組的教室 --}}
+        <div>
+            <p class="muted room-count">共 {{ $rooms->count() }} 間教室
+                @if ($filtered)
+                    ・<a href="{{ route('spaces.index', ['view' => 'list']) }}">清除條件</a>
                 @endif
-            </a>
-        @empty
-            <p class="muted">找不到符合條件的教室。</p>
-        @endforelse
+            </p>
+
+            @forelse ($groups as $floor => $items)
+                <h3 class="floor-title">{{ $floor }}</h3>
+                <div class="room-rows">
+                    @foreach ($items as $room)
+                        @php($equipment = $room->equipmentList())
+                        <a class="room-row" href="{{ route('spaces.show', $room) }}">
+                            @if ($photo = $room->photoUrls()[0] ?? null)
+                                <img src="{{ $photo }}" alt="" loading="lazy">
+                            @else
+                                <span class="room-noimg">{{ $room->code }}</span>
+                            @endif
+                            <span class="room-main">
+                                <strong>{{ $room->name }}</strong>
+                                <span class="room-meta">{{ $room->code }}｜{{ $room->type ?? '其他' }}</span>
+                                <span class="room-equip">{{ $equipment ? implode('・', $equipment) : '設備未登錄' }}</span>
+                            </span>
+                            <span class="room-cap">
+                                @if ($room->capacity)
+                                    <span><b>{{ $room->capacity }}</b> 人</span>
+                                @endif
+                                <em @class(['ok' => $room->is_reservable])>{{ $room->is_reservable ? '可借用' : '不開放借用' }}</em>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            @empty
+                <p class="muted">找不到符合條件的教室。</p>
+            @endforelse
+        </div>
     </div>
 
     @endif
