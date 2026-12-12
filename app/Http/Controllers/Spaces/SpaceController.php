@@ -28,9 +28,12 @@ class SpaceController extends Controller
         if ($request->filled('keyword')) {
             $keyword = $request->keyword;
 
-            $query->where(function ($q) use ($keyword) {
-                $q->where('code', 'ilike', "%{$keyword}%")
-                  ->orWhere('name', 'ilike', "%{$keyword}%");
+            // 代碼、名稱、設備任一個符合；不分大小寫
+            $like = '%' . mb_strtolower($keyword) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->whereRaw('lower(code) like ?', [$like])
+                  ->orWhereRaw('lower(name) like ?', [$like])
+                  ->orWhereRaw('lower(equipment) like ?', [$like]);
             });
         }
 

@@ -19,6 +19,12 @@ class Room extends Model
     /** 沒有自己的 360 全景時，先放這張示意圖 */
     public const PLACEHOLDER_PANORAMA = 'images/panoramas/201panorama.webp';
 
+    /** 設備欄位拆成一項一項（用「、」或逗號分隔） */
+    public function equipmentList(): array
+    {
+        return preg_split('/\s*[、,，]\s*/u', trim((string) $this->equipment), -1, PREG_SPLIT_NO_EMPTY);
+    }
+
     /** 教室照片的網址（public/images/rooms/{房號}-{序號}.webp） */
     public function photoUrls(): array
     {

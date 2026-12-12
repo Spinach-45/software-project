@@ -19,9 +19,16 @@
             background: #e5e7eb;
         }
 
-        .room-info {
-            margin-bottom: 25px;
-        }
+        .room-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .room-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+        .room-hero { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; }
+        .room-hero-empty { display: flex; align-items: center; justify-content: center; background: var(--bg-soft); color: var(--muted); }
+        .room-side { display: flex; flex-direction: column; gap: 18px; }
+        .room-box { padding: 16px 20px; border: 1px solid var(--border); border-radius: 16px; }
+        .room-box h2 { margin: 0 0 10px; font-size: 18px; }
+        .room-box dl { margin: 0; }
+        .room-tag { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 8px; background: var(--bg-soft); font-size: 14px; }
+        @media (max-width: 760px) { .room-layout { grid-template-columns: 1fr; } }
 
         .room-photos {
             display: grid;
@@ -54,30 +61,56 @@
         $photoSource = config('room_photos.' . \App\Http\Controllers\Spaces\SpaceController::planCode($room->code));
     @endphp
 
-    <h1>{{ $room->code }} {{ $room->name }}</h1>
-
-    <div class="room-info">
-        <dl class="info">
-            <dt>樓層</dt>
-            <dd>{{ $room->floor ?? '—' }}</dd>
-
-            <dt>類型</dt>
-            <dd>{{ $room->type ?? '—' }}</dd>
-
-            <dt>容納人數</dt>
-            <dd>{{ $room->capacity ?? '—' }}</dd>
-
-            <dt>設備</dt>
-            <dd>{{ $room->equipment ?? '—' }}</dd>
-
-            <dt>說明</dt>
-            <dd>{{ $room->description ?? '—' }}</dd>
-        </dl>
+    <div class="room-head">
+        <h1>{{ $room->code }} {{ $room->name }}</h1>
+        <a href="{{ route('spaces.index', ['view' => 'list']) }}">回教室列表</a>
     </div>
 
-    <h2>教室照片</h2>
+    <div class="room-layout">
+        <div>
+            @if ($photos)
+                <a href="{{ $photos[0] }}" target="_blank" rel="noopener">
+                    <img class="room-hero" src="{{ $photos[0] }}" alt="{{ $room->name }}">
+                </a>
+            @else
+                <div class="room-hero room-hero-empty">目前沒有這間教室的照片</div>
+            @endif
+        </div>
 
-    @if ($photos)
+        <div class="room-side">
+            <section class="room-box">
+                <h2>基本資料</h2>
+                <dl class="info">
+                    <dt>樓層</dt>
+                    <dd>{{ $room->floor ?? '—' }}</dd>
+
+                    <dt>類型</dt>
+                    <dd>{{ $room->type ?? '—' }}</dd>
+
+                    <dt>容納人數</dt>
+                    <dd>{{ $room->capacity ?? '—' }}</dd>
+
+                    <dt>開放借用</dt>
+                    <dd>{{ $room->is_reservable ? '是' : '否' }}</dd>
+
+                    <dt>說明</dt>
+                    <dd>{{ $room->description ?? '—' }}</dd>
+                </dl>
+            </section>
+
+            <section class="room-box">
+                <h2>設備</h2>
+                @forelse ($room->equipmentList() as $item)
+                    <span class="room-tag">{{ $item }}</span>
+                @empty
+                    <p class="muted">尚未登錄設備。</p>
+                @endforelse
+            </section>
+        </div>
+    </div>
+
+    @if (count($photos) > 1)
+        <h2>教室照片</h2>
         <div class="room-photos">
             @foreach ($photos as $i => $url)
                 <a href="{{ $url }}" target="_blank" rel="noopener">
@@ -85,11 +118,10 @@
                 </a>
             @endforeach
         </div>
-        @if ($photoSource)
-            <p class="muted">照片來源：<a href="{{ $photoSource }}" target="_blank" rel="noopener">學校網頁</a></p>
-        @endif
-    @else
-        <p class="muted">目前沒有這間教室的照片。</p>
+    @endif
+
+    @if ($photos && $photoSource)
+        <p class="muted">照片來源：<a href="{{ $photoSource }}" target="_blank" rel="noopener">學校網頁</a></p>
     @endif
 
     <h2>360 全景照片</h2>
