@@ -25,7 +25,10 @@
         <div class="mb-3">
             <label class="form-label">教室名稱</label>
             <input type="text" name="name" class="form-control"
-                   value="{{ old('name') }}">
+                   value="{{ old('name') }}" required>
+            @error('name')
+                <small class="text-danger">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="mb-3">
@@ -44,6 +47,23 @@
             <label class="form-label">容納人數</label>
             <input type="number" name="capacity" class="form-control"
                    value="{{ old('capacity') }}" min="0">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">設備（用「、」分隔）</label>
+            <textarea name="equipment" class="form-control" rows="2">{{ old('equipment') }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">說明</label>
+            <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                <input type="checkbox" name="is_reservable" value="1" @checked(old('_token') ? old('is_reservable') : true)>
+                開放借用
+            </label>
         </div>
 
         <hr>

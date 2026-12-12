@@ -19,22 +19,6 @@
         </a>
     </div>
 
-    {{-- 成功訊息 --}}
-    @if (session('status'))
-        <div class="alert alert-success">
-            {{ session('status') }}
-        </div>
-    @endif
-
-    {{-- 錯誤訊息 --}}
-    @if ($errors->any())
-        <div class="alert alert-danger">
-            @foreach ($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
-        </div>
-    @endif
-
     {{-- 教室列表 --}}
     <div class="card">
         <div class="card-body">
