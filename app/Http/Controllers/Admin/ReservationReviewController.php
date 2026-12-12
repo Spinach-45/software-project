@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Services\CollegeSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +25,7 @@ class ReservationReviewController extends Controller
         return view('admin.reservations.index', compact('reservations'));
     }
 
-    public function review(Request $request, Reservation $reservation)
+    public function review(Request $request, Reservation $reservation, CollegeSchedule $college)
     {
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
@@ -36,11 +37,16 @@ class ReservationReviewController extends Controller
 
         $this->ensureStatus($reservation, 'pending', '只有待審核的預約可以審核。');
 
+        $collegeUnknown = false;
+
         // 核准前再檢查一次：可能已經核准了別人重疊的預約，或排課模組新增了課程
         if ($data['decision'] === 'approved') {
             $args = [$reservation->date->toDateString(), $reservation->start_time, $reservation->end_time, $reservation->id];
             $items = $reservation->items->mapWithKeys(fn ($i) => [$i->id => $i->pivot->quantity])->all();
+            $collegeConflicts = $college->conflicts($reservation->room, ...array_slice($args, 0, 3));
+            $collegeUnknown = $collegeConflicts === null;
             $problems = Reservation::roomConflicts($reservation->room_id, ...$args)
+                ->concat($collegeConflicts ?? [])
                 ->concat(Reservation::itemShortages($items, ...$args));
 
             if ($problems->isNotEmpty()) {
@@ -56,7 +62,12 @@ class ReservationReviewController extends Controller
         ]);
 
         // STATUSES 的文字本身就是「已通過」「已退件」，前面不用再加「已」
-        return back()->with('status', Reservation::STATUSES[$data['decision']].'：'.$this->label($reservation));
+        $message = Reservation::STATUSES[$data['decision']].'：'.$this->label($reservation);
+        if ($collegeUnknown) {
+            $message .= '（管院課表暫時讀不到，請自行確認沒有衝堂。）';
+        }
+
+        return back()->with('status', $message);
     }
 
     public function checkout(Reservation $reservation)

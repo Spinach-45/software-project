@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Http\Controllers\Spaces\SpaceController;
+use App\Models\Reservation;
+use App\Models\Room;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -26,6 +29,11 @@ class CollegeSchedule
      */
     public function forDate(Carbon $date): ?array
     {
+        // 網址設成空字串代表停用（自動化測試用）
+        if (!config('services.college_schedule.url')) {
+            return [];
+        }
+
         $week = $this->week($date->copy()->startOfWeek());
 
         if ($week === null) {
@@ -33,6 +41,27 @@ class CollegeSchedule
         }
 
         return array_values(array_filter($week, fn (array $e) => $e['date'] === $date->toDateString()));
+    }
+
+    /**
+     * 某間教室在指定時段和管院課表衝突的說明文字，讀不到課表時回傳 null。
+     *
+     * @return Collection<int, string>|null
+     */
+    public function conflicts(Room $room, string $date, string $start, string $end): ?Collection
+    {
+        $events = $this->forDate(Carbon::parse($date));
+
+        if ($events === null) {
+            return null;
+        }
+
+        $code = SpaceController::planCode($room->code);
+
+        return collect($events)
+            ->filter(fn (array $e) => $e['code'] === $code && Reservation::overlaps($e['start'], $e['end'], $start, $end))
+            ->map(fn (array $e) => '管院課表「' . $e['title'] . '」（' . Reservation::hhmm($e['start']) . '–' . Reservation::hhmm($e['end']) . '）')
+            ->values();
     }
 
     private function week(Carbon $monday): ?array
