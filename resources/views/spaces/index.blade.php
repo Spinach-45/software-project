@@ -31,6 +31,20 @@
     .plan-rooms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .plan-rooms a { padding: 4px 12px; border: 1px solid var(--primary); border-radius: 999px; font-size: 14px; }
     .plan-rooms a:hover { background: var(--primary); color: #fff; text-decoration: none; }
+
+    .room-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .room-filter input[type="search"] { flex: 1 1 200px; }
+    .room-filter input[type="number"] { width: 110px; }
+    .room-floor { margin-bottom: 14px; }
+    .room-floor summary { cursor: pointer; font-weight: 700; font-size: 18px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .room-floor summary span { margin-left: 8px; font-size: 14px; font-weight: 400; }
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+    .room-item { display: flex; gap: 10px; align-items: center; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+    .room-item:hover { border-color: var(--primary); background: var(--bg-soft); color: var(--text); text-decoration: none; }
+    .room-item img, .room-noimg { flex: none; width: 64px; height: 48px; border-radius: 4px; object-fit: cover; }
+    .room-noimg { display: flex; align-items: center; justify-content: center; background: var(--bg-soft); font-size: 12px; color: var(--muted); }
+    .room-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+    .room-text .muted { font-size: 13px; }
 </style>
 @endpush
 
@@ -51,160 +65,57 @@
     @else
 
     {{-- 搜尋與篩選 --}}
-    <div class="card mb-4">
-        <div class="card-body">
+    <form action="{{ route('spaces.index') }}" method="GET" class="room-filter">
+        <input type="hidden" name="view" value="list">
+        <input type="search" name="keyword" value="{{ request('keyword') }}" placeholder="教室代碼或名稱" aria-label="關鍵字">
+        <select name="floor" aria-label="樓層">
+            <option value="">全部樓層</option>
+            @foreach ($floors as $floor)
+                <option value="{{ $floor }}" @selected(request('floor') == $floor)>{{ $floor }}</option>
+            @endforeach
+        </select>
+        <select name="type" aria-label="空間類型">
+            <option value="">全部類型</option>
+            @foreach ($types as $type)
+                <option value="{{ $type }}" @selected(request('type') == $type)>{{ $type }}</option>
+            @endforeach
+        </select>
+        <input type="number" name="capacity" min="0" value="{{ request('capacity') }}" placeholder="最低人數" aria-label="最低容納人數">
+        <button type="submit">搜尋</button>
+        <a href="{{ route('spaces.index', ['view' => 'list']) }}">清除</a>
+    </form>
 
-            <form action="{{ route('spaces.index') }}" method="GET">
-                <input type="hidden" name="view" value="list">
-                <div class="row g-3">
+    {{-- 搜尋結果：依樓層分組，點樓層標題可以收合 --}}
+    <p class="muted">共 {{ $rooms->count() }} 間教室</p>
 
-                    <div class="col-md-3">
-                        <label class="form-label">關鍵字</label>
-                        <input
-                            type="text"
-                            name="keyword"
-                            class="form-control"
-                            placeholder="輸入教室代碼或名稱"
-                            value="{{ request('keyword') }}">
-                    </div>
+    @php
+        // 地下室排最前面，其餘依樓層順序
+        $groups = $rooms->groupBy(fn ($room) => $room->floor ?: '其他')
+            ->sortBy(fn ($items, $floor) => str_starts_with($floor, 'B') ? '0' . $floor : ($floor === '其他' ? '2' : '1' . $floor));
+    @endphp
 
-                    <div class="col-md-2">
-                        <label class="form-label">樓層</label>
-                        <select name="floor" class="form-select">
-                            <option value="">全部樓層</option>
-
-                            @foreach ($floors as $floor)
-                                <option value="{{ $floor }}"
-                                    {{ request('floor') == $floor ? 'selected' : '' }}>
-                                    {{ $floor }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-md-2">
-                        <label class="form-label">空間類型</label>
-                        <select name="type" class="form-select">
-                            <option value="">全部類型</option>
-
-                            @foreach ($types as $type)
-                                <option value="{{ $type }}"
-                                    {{ request('type') == $type ? 'selected' : '' }}>
-                                    {{ $type }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-md-2">
-                        <label class="form-label">最低容納人數</label>
-                        <input
-                            type="number"
-                            name="capacity"
-                            class="form-control"
-                            min="0"
-                            placeholder="人數"
-                            value="{{ request('capacity') }}">
-                    </div>
-
-                    <div class="col-md-3 d-flex align-items-end gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            搜尋
-                        </button>
-
-                        <a href="{{ route('spaces.index', ['view' => 'list']) }}"
-                           class="btn btn-outline-secondary">
-                            清除
-                        </a>
-                    </div>
-
-                </div>
-            </form>
-
-        </div>
-    </div>
-
-    {{-- 搜尋結果 --}}
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4>教室列表</h4>
-
-        <span class="text-muted">
-            共 {{ $rooms->count() }} 間教室
-        </span>
-    </div>
-
-    <div class="row g-3">
-
-        @forelse ($rooms as $room)
-
-            <div class="col-md-4">
-                <div class="card h-100">
-
-                    @if ($photo = $room->photoUrls()[0] ?? null)
-                        <img src="{{ $photo }}" alt="{{ $room->name }}" loading="lazy"
-                             style="width: 100%; height: 180px; object-fit: cover; border-radius: 6px;">
-                    @endif
-
-                    <div class="card-body">
-
-                        <h5 class="card-title">
-                            {{ $room->name }}
-                        </h5>
-
-                        <p class="text-muted mb-2">
-                            教室代碼：{{ $room->code }}
-                        </p>
-
-                        <hr>
-
-                        <p>
-                            <strong>樓層：</strong>
-                            {{ $room->floor ?? '-' }}
-                        </p>
-
-                        <p>
-                            <strong>類型：</strong>
-                            {{ $room->type ?? '-' }}
-                        </p>
-
-                        <p>
-                            <strong>容納人數：</strong>
-                            {{ $room->capacity ?? '-' }} 人
-                        </p>
-
-                        @if ($room->ownPanoramaUrl())
-                            <span class="badge bg-success">
-                                提供 360° 全景
-                            </span>
+    @forelse ($groups as $floor => $items)
+        <details class="room-floor" open>
+            <summary>{{ $floor }}<span class="muted">{{ $items->count() }} 間</span></summary>
+            <div class="room-grid">
+                @foreach ($items as $room)
+                    <a class="room-item" href="{{ route('spaces.show', $room) }}">
+                        @if ($photo = $room->photoUrls()[0] ?? null)
+                            <img src="{{ $photo }}" alt="" loading="lazy">
                         @else
-                            <span class="badge bg-secondary">
-                                360° 示意圖
-                            </span>
+                            <span class="room-noimg">無照片</span>
                         @endif
-
-                    </div>
-
-                    <div class="card-footer bg-white">
-                        <a href="{{ route('spaces.show', $room) }}"
-                           class="btn btn-outline-primary w-100">
-                            查看教室
-                        </a>
-                    </div>
-
-                </div>
+                        <span class="room-text">
+                            <strong>{{ $room->name }}</strong>
+                            <span class="muted">{{ $room->code }}・{{ $room->capacity ? $room->capacity . ' 人' : '人數未定' }}{{ $room->is_reservable ? '' : '・不開放借用' }}</span>
+                        </span>
+                    </a>
+                @endforeach
             </div>
-
-        @empty
-
-            <div class="col-12">
-                <div class="alert alert-info">
-                    找不到符合條件的教室。
-                </div>
-            </div>
-
-        @endforelse
-
-    </div>
+        </details>
+    @empty
+        <p class="muted">找不到符合條件的教室。</p>
+    @endforelse
 
     @endif
 
