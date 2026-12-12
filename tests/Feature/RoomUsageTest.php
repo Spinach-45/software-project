@@ -15,6 +15,12 @@ class RoomUsageTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.college_schedule.url' => 'https://college.test/exec']);
+    }
+
     private function room(): Room
     {
         return Room::create(['code' => 'M228', 'name' => '一般教室 228', 'floor' => '2F']);

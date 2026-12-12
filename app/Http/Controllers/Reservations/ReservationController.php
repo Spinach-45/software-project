@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Reservations;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Spaces\SpaceController;
 use App\Models\Course;
 use App\Models\Item;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Services\CollegeSchedule;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -35,7 +37,7 @@ class ReservationController extends Controller
         return view('reservations.index', compact('reservations'));
     }
 
-    public function week(Request $request)
+    public function week(Request $request, CollegeSchedule $college)
     {
         $rooms = Room::where('is_reservable', true)->orderBy('code')->get();
         $room = $rooms->firstWhere('id', $request->integer('room_id')) ?? $rooms->first();
@@ -49,6 +51,7 @@ class ReservationController extends Controller
         $days = collect(range(0, 6))->map(fn ($i) => $monday->copy()->addDays($i));
 
         $events = collect();
+        $collegeFailed = false;
         if ($room) {
             $reservations = $room->reservations()
                 ->whereDate('date', '>=', $monday)->whereDate('date', '<=', $sunday)
@@ -66,9 +69,24 @@ class ReservationController extends Controller
                     '課程・'.$c->name, 'course'));
 
             $events = $reservations->concat($courses);
+
+            // 管院課表：這些時段不能借用
+            $code = SpaceController::planCode($room->code);
+            foreach ($days as $day) {
+                $collegeEvents = $college->forDate($day);
+                if ($collegeEvents === null) {
+                    $collegeFailed = true;
+                    break;
+                }
+                foreach ($collegeEvents as $e) {
+                    if ($e['code'] === $code) {
+                        $events->push($this->event($monday, $day, $e['start'], $e['end'], '管院課表・'.$e['title'], 'college'));
+                    }
+                }
+            }
         }
 
-        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events'));
+        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events', 'collegeFailed'));
     }
 
     /** 把一筆預約或課程轉成週表上的一格（第幾天、從第幾列到第幾列，每列 30 分鐘） */
@@ -101,7 +119,7 @@ class ReservationController extends Controller
         return view('reservations.create', compact('rooms', 'items', 'selectedRoom', 'selectedDate'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, CollegeSchedule $college)
     {
         // 08:00–22:00，以 30 分鐘為單位
         $start = 'regex:/^(0[89]|1\d|2[01]):(00|30)$/';
@@ -135,7 +153,9 @@ class ReservationController extends Controller
             ->filter(fn ($qty) => $qty > 0)
             ->all();
 
-        $validator->after(function ($v) use ($request, $items) {
+        $collegeUnknown = false;
+
+        $validator->after(function ($v) use ($request, $items, $college, &$collegeUnknown) {
             if ($v->errors()->isNotEmpty()) {
                 return;
             }
@@ -148,6 +168,11 @@ class ReservationController extends Controller
             $args = [$request->date, $request->start_time, $request->end_time];
 
             foreach (Reservation::roomConflicts((int) $request->room_id, ...$args) as $conflict) {
+                $v->errors()->add('start_time', "這個時段已被佔用：{$conflict}");
+            }
+            $collegeConflicts = $college->conflicts(Room::findOrFail($request->room_id), ...$args);
+            $collegeUnknown = $collegeConflicts === null;
+            foreach ($collegeConflicts ?? [] as $conflict) {
                 $v->errors()->add('start_time', "這個時段已被佔用：{$conflict}");
             }
             foreach (Reservation::itemShortages($items, ...$args) as $shortage) {
@@ -171,6 +196,11 @@ class ReservationController extends Controller
             );
         });
 
-        return redirect()->route('reservations.index')->with('status', '已送出預約，請等候管理員審核。');
+        $message = '已送出預約，請等候管理員審核。';
+        if ($collegeUnknown) {
+            $message .= '（管院課表暫時讀不到，尚未確認是否和課表衝突。）';
+        }
+
+        return redirect()->route('reservations.index')->with('status', $message);
     }
 }

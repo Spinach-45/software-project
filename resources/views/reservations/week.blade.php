@@ -32,7 +32,12 @@
             <span class="status status-checked_out">已領用</span>
             <span class="status status-returned">已歸還</span>
             <span class="status course">課程</span>
+            <span class="status college">管院課表</span>
         </p>
+
+        @if ($collegeFailed)
+            <div class="alert todo">管院課表暫時讀不到，以下只顯示本網站的預約與排課。</div>
+        @endif
 
         @php
             $slots = (\App\Models\Reservation::CLOSE_HOUR - \App\Models\Reservation::OPEN_HOUR) * 2;
