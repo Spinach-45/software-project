@@ -16,6 +16,9 @@ class Room extends Model
 
     protected $casts = ['is_reservable' => 'boolean'];
 
+    /** 沒有自己的 360 全景時，先放這張示意圖 */
+    public const PLACEHOLDER_PANORAMA = 'images/panoramas/201panorama.webp';
+
     /** 設備欄位拆成一項一項（用「、」或逗號分隔） */
     public function equipmentList(): array
     {
