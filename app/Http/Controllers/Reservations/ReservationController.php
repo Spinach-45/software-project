@@ -12,6 +12,7 @@ use App\Services\CollegeSchedule;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -86,7 +87,46 @@ class ReservationController extends Controller
             }
         }
 
+        $events = $this->sideBySide($events);
+
         return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events', 'collegeFailed'));
+    }
+
+    /**
+     * 同一天時間重疊的格子改成左右並排，才不會互相蓋住。
+     * 每個格子加上 lane（第幾欄，從 0 開始）和 lanes（這一群重疊的格子共分幾欄）。
+     */
+    private function sideBySide(Collection $events): Collection
+    {
+        $result = collect();
+
+        foreach ($events->groupBy('day') as $dayEvents) {
+            $group = [];
+            $laneEnds = [];
+            $flush = function () use (&$group, &$laneEnds, $result) {
+                foreach ($group as $event) {
+                    $result->push($event + ['lanes' => count($laneEnds)]);
+                }
+                $group = [];
+                $laneEnds = [];
+            };
+
+            foreach ($dayEvents->sortBy([['from', 'asc'], ['to', 'asc']]) as $event) {
+                // 和前面這一群完全沒有重疊，就另起一群
+                if ($group !== [] && $event['from'] >= max($laneEnds)) {
+                    $flush();
+                }
+                $lane = 0;
+                while (isset($laneEnds[$lane]) && $laneEnds[$lane] > $event['from']) {
+                    $lane++;
+                }
+                $laneEnds[$lane] = $event['to'];
+                $group[] = $event + ['lane' => $lane];
+            }
+            $flush();
+        }
+
+        return $result;
     }
 
     /** 把一筆預約或課程轉成週表上的一格（第幾天、從第幾列到第幾列，每列 30 分鐘） */

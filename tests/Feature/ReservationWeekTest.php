@@ -89,4 +89,22 @@ class ReservationWeekTest extends TestCase
             ->assertOk()
             ->assertSee(now()->startOfWeek()->toDateString());
     }
+
+    public function test_overlapping_events_are_shown_side_by_side(): void
+    {
+        // 兩筆待審核重疊、一筆緊接在後面（不算重疊）
+        $this->reserve($this->room, $this->monday, '10:00', '12:00', 'pending');
+        $this->reserve($this->room, $this->monday, '11:00', '13:00', 'pending');
+        $this->reserve($this->room, $this->monday, '13:00', '14:00', 'pending');
+
+        $events = $this->actingAs($this->user)
+            ->get('/reservations/week?room_id='.$this->room->id.'&week=2026-12-14')
+            ->assertOk()
+            ->viewData('events')
+            ->keyBy('time');
+
+        $this->assertSame([0, 2], [$events['10:00–12:00']['lane'], $events['10:00–12:00']['lanes']]);
+        $this->assertSame([1, 2], [$events['11:00–13:00']['lane'], $events['11:00–13:00']['lanes']]);
+        $this->assertSame([0, 1], [$events['13:00–14:00']['lane'], $events['13:00–14:00']['lanes']]);
+    }
 }

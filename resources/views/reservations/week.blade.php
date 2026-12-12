@@ -65,8 +65,9 @@
             @endfor
 
             @foreach ($events as $e)
+                @php($share = 100 / $e['lanes'])
                 <div class="week-event status {{ $e['class'] }}"
-                     style="grid-column: {{ $e['day'] + 2 }}; grid-row: {{ $e['from'] + 2 }} / {{ $e['to'] + 2 }};"
+                     style="grid-column: {{ $e['day'] + 2 }}; grid-row: {{ $e['from'] + 2 }} / {{ $e['to'] + 2 }}; margin-left: calc({{ round($share * $e['lane'], 4) }}% + 1px); width: calc({{ round($share, 4) }}% - 2px);"
                      title="{{ $e['time'] }} {{ $e['title'] }}">
                     <strong>{{ $e['time'] }}</strong><br>{{ $e['title'] }}
                 </div>
