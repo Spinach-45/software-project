@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'status', 'google_id'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'status', 'google_id', 'rejection_reason'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -41,6 +41,16 @@ class User extends Authenticatable
     public function isApproved(): bool
     {
         return $this->status === 'approved';
+    }
+
+    /** 登入被擋時顯示的訊息（退回時附上原因） */
+    public function blockedMessage(): string
+    {
+        if ($this->status !== 'rejected') {
+            return '你的帳號尚未通過審核';
+        }
+
+        return '你的帳號申請已被退回'.($this->rejection_reason ? '，原因：'.$this->rejection_reason : '');
     }
 
     public function reservations(): HasMany

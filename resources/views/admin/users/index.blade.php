@@ -38,11 +38,16 @@
                             </select>
                         </td>
                         <td>
-                            <select name="status" form="user-{{ $user->id }}">
+                            <select name="status" form="user-{{ $user->id }}" class="js-user-status" data-was="{{ $user->status }}">
                                 @foreach (\App\Models\User::STATUSES as $value => $label)
                                     <option value="{{ $value }}" @selected($user->status === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
+                            {{-- 選「已退回」才顯示；新退回的帳號必填，會寄信通知對方 --}}
+                            <input type="text" name="rejection_reason" form="user-{{ $user->id }}" maxlength="500"
+                                   class="reject-reason" value="{{ $user->rejection_reason }}"
+                                   placeholder="退回原因（會寄信通知對方）" aria-label="退回原因"
+                                   @if ($user->status !== 'rejected') hidden @endif>
                         </td>
                         <td>
                             <form id="user-{{ $user->id }}" method="POST" action="{{ route('admin.users.update', $user) }}">
@@ -57,4 +62,18 @@
             </tbody>
         </table>
     @endforeach
+
+    <script>
+        // 狀態選「已退回」時顯示退回原因欄位；從別的狀態改成退回時必填
+        document.querySelectorAll('.js-user-status').forEach(function (select) {
+            var input = select.parentElement.querySelector('.reject-reason');
+            function sync() {
+                var rejected = select.value === 'rejected';
+                input.hidden = !rejected;
+                input.required = rejected && select.dataset.was !== 'rejected';
+                if (input.required && !input.value) input.focus();
+            }
+            select.addEventListener('change', sync);
+        });
+    </script>
 @endsection

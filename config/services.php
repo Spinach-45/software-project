@@ -30,6 +30,13 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // 寄通知信用的 Gmail API；用戶端預設沿用 Google 登入那組
+    'gmail' => [
+        'client_id' => env('GMAIL_CLIENT_ID', env('GOOGLE_CLIENT_ID')),
+        'client_secret' => env('GMAIL_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),
+        'refresh_token' => env('GMAIL_REFRESH_TOKEN'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Courses;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Spaces\SpaceController;
 use App\Models\Course;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Services\CollegeSchedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -135,6 +137,72 @@ class CourseController extends Controller
             'slots',
             'weekStart',
         ));
+    }
+
+    /**
+     * 排課表單用：某間教室某一天已經被誰用掉（管院課表、借用、其他排課），回傳 JSON。
+     * 管院課表和已通過的借用會擋排課；待審核的借用和其他排課只提醒。
+     */
+    public function roomSchedule(Request $request, CollegeSchedule $college)
+    {
+        $data = $request->validate([
+            'room_id' => ['required', 'integer', 'exists:rooms,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'course' => ['nullable', 'integer'],
+        ]);
+        $room = Room::findOrFail($data['room_id']);
+        $events = [];
+
+        $collegeEvents = $college->forDate(Carbon::parse($data['date']));
+        $code = SpaceController::planCode($room->code);
+        foreach ($collegeEvents ?? [] as $e) {
+            if ($e['code'] === $code) {
+                $events[] = $this->scheduleEvent($e['start'], $e['end'], '管院課表', $e['title'], 'college', true);
+            }
+        }
+
+        $room->reservations()
+            ->whereDate('date', $data['date'])
+            ->whereNotIn('status', ['rejected', 'cancelled'])
+            ->get()
+            ->each(function (Reservation $r) use (&$events) {
+                $blocking = in_array($r->status, Reservation::OCCUPYING, true);
+                $events[] = $this->scheduleEvent($r->start_time, $r->end_time,
+                    '借用（'.Reservation::STATUSES[$r->status].'）', $r->purpose ?: '空間借用', 'reservation', $blocking);
+            });
+
+        $room->courses()
+            ->with('teacher')
+            ->whereDate('date', $data['date'])
+            ->when($data['course'] ?? null, fn ($query, $id) => $query->whereKeyNot($id))
+            ->get()
+            ->each(function (Course $c) use (&$events) {
+                $events[] = $this->scheduleEvent($c->start_time, $c->end_time,
+                    '其他排課', $c->name.($c->teacher ? '・'.$c->teacher->name : ''), 'course', false);
+            });
+
+        usort($events, fn (array $a, array $b) => [$a['start'], $a['end']] <=> [$b['start'], $b['end']]);
+
+        return response()->json([
+            'room' => $room->code.' '.$room->name,
+            'college_failed' => $collegeEvents === null,
+            'week_url' => $room->is_reservable
+                ? route('reservations.week', ['room_id' => $room->id, 'week' => $data['date']])
+                : null,
+            'events' => $events,
+        ]);
+    }
+
+    private function scheduleEvent(string $start, string $end, string $label, string $title, string $kind, bool $blocking): array
+    {
+        return [
+            'start' => Reservation::hhmm($start),
+            'end' => Reservation::hhmm($end),
+            'label' => $label,
+            'title' => $title,
+            'kind' => $kind,
+            'blocking' => $blocking,
+        ];
     }
 
     public function create(Request $request)

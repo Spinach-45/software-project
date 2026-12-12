@@ -141,7 +141,7 @@ class GoogleAuthController extends Controller
     private function login(Request $request, User $user)
     {
         if (! $user->isApproved()) {
-            return $this->fail($user->status === 'rejected' ? '你的帳號申請已被退回' : '你的帳號尚未通過審核');
+            return $this->fail($user->blockedMessage());
         }
 
         Auth::login($user);

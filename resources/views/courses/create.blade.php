@@ -58,6 +58,7 @@
                 @endforeach
             </select>
         </label>
+        @include('courses._room-schedule')
         <label>備註<textarea name="note" rows="3">{{ old('note') }}</textarea></label>
         <div>
             <button type="submit">新增課程</button>

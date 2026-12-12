@@ -93,6 +93,8 @@ button.link:hover { background: none; color: var(--primary-dark); }
 /* 模組二：預約借用 */
 .user-search { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .user-search input { flex: 1 1 220px; max-width: 360px; }
+.reject-reason { display: block; margin-top: 4px; min-width: 200px; }
+.reject-reason[hidden] { display: none; }
 .form-row { display: flex; gap: 16px; flex-wrap: wrap; }
 .form fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; }
@@ -141,3 +143,17 @@ button.danger:hover { background: #991b1b; border-color: #991b1b; }
     .container > table { display: block; overflow-x: auto; }
     .week { overflow-x: auto; }
 }
+
+/* 模組三：排課表單旁的教室當天使用情形 */
+.room-schedule { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; background: #fafafa; }
+.room-schedule h2 { font-size: 1rem; margin: 0 0 6px; }
+.room-schedule .alert { margin: 8px 0; }
+.room-schedule-list { list-style: none; margin: 0; padding: 0; }
+.rs-item { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-left: 4px solid #cbd5e1; margin: 4px 0; background: #fff; border-radius: 4px; }
+.rs-item.rs-college { border-left-color: #9ca3af; }
+.rs-item.rs-reservation { border-left-color: #3b82f6; }
+.rs-item.rs-course { border-left-color: #10b981; }
+.rs-item.rs-conflict { background: #fde8e8; border-left-color: #dc2626; }
+.rs-item.rs-warn { background: #fff8e1; border-left-color: #e0b400; }
+.rs-time { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.rs-label { color: var(--muted); white-space: nowrap; }
