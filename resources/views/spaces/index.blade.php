@@ -140,6 +140,11 @@
             <div class="col-md-4">
                 <div class="card h-100">
 
+                    @if ($photo = $room->photoUrls()[0] ?? null)
+                        <img src="{{ $photo }}" alt="{{ $room->name }}" loading="lazy"
+                             style="width: 100%; height: 180px; object-fit: cover; border-radius: 6px;">
+                    @endif
+
                     <div class="card-body">
 
                         <h5 class="card-title">
@@ -167,13 +172,13 @@
                             {{ $room->capacity ?? '-' }} 人
                         </p>
 
-                        @if ($room->panorama_path)
+                        @if ($room->ownPanoramaUrl())
                             <span class="badge bg-success">
                                 提供 360° 全景
                             </span>
                         @else
                             <span class="badge bg-secondary">
-                                尚無全景照片
+                                360° 示意圖
                             </span>
                         @endif
 

@@ -23,6 +23,21 @@
             margin-bottom: 25px;
         }
 
+        .room-photos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 12px;
+            margin: 12px 0;
+        }
+
+        .room-photos img {
+            display: block;
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
         .panorama-error {
             color: red;
             margin-top: 10px;
@@ -33,17 +48,10 @@
 @section('content')
 
     @php
-        // Contoh M102 akan mengambil nombor 102
-        $roomNumber = preg_replace('/\D+/', '', (string) $room->code);
-
-        // Nama gambar berdasarkan nombor bilik
-        $panoramaPath = $roomNumber
-            ? 'images/panoramas/' . $roomNumber . 'panorama.webp'
-            : null;
-
-        // Periksa kewujudan gambar
-        $panoramaExists = $panoramaPath
-            && file_exists(public_path($panoramaPath));
+        $photos = $room->photoUrls();
+        $ownPanorama = $room->ownPanoramaUrl();
+        $panoramaUrl = $ownPanorama ?? asset(\App\Models\Room::PLACEHOLDER_PANORAMA);
+        $photoSource = config('room_photos.' . \App\Http\Controllers\Spaces\SpaceController::planCode($room->code));
     @endphp
 
     <h1>{{ $room->code }} {{ $room->name }}</h1>
@@ -67,27 +75,40 @@
         </dl>
     </div>
 
+    <h2>教室照片</h2>
+
+    @if ($photos)
+        <div class="room-photos">
+            @foreach ($photos as $i => $url)
+                <a href="{{ $url }}" target="_blank" rel="noopener">
+                    <img src="{{ $url }}" alt="{{ $room->name }} 照片 {{ $i + 1 }}" loading="lazy">
+                </a>
+            @endforeach
+        </div>
+        @if ($photoSource)
+            <p class="muted">照片來源：<a href="{{ $photoSource }}" target="_blank" rel="noopener">學校網頁</a></p>
+        @endif
+    @else
+        <p class="muted">目前沒有這間教室的照片。</p>
+    @endif
+
     <h2>360 全景照片</h2>
 
-    @if ($panoramaExists)
-        <div id="panorama" class="panorama"></div>
+    @unless ($ownPanorama)
+        <p class="muted">這是示意用的 360 全景，不是本教室的實景。</p>
+    @endunless
 
-        <p id="panorama-error" class="panorama-error" hidden>
-            全景照片載入失敗，請檢查圖片格式。
-        </p>
-    @else
-        <p class="muted">
-            尚未找到此教室的全景照片。
-        </p>
-    @endif
+    <div id="panorama" class="panorama"></div>
+
+    <p id="panorama-error" class="panorama-error" hidden>
+        全景照片載入失敗，請檢查圖片格式。
+    </p>
 
 @endsection
 
 @push('scripts')
 
-    @if ($panoramaExists)
-
-        <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 
         <script>
             (function () {
@@ -110,7 +131,7 @@
                         const viewer = pannellum.viewer('panorama', {
                             type: 'equirectangular',
 
-                            panorama: @json(asset($panoramaPath)),
+                            panorama: @json($panoramaUrl),
 
                             autoLoad: true,
 
@@ -145,7 +166,5 @@
                 initializePanorama();
             })();
         </script>
-
-    @endif
 
 @endpush
