@@ -27,7 +27,8 @@ class PagesTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
-        $this->get('/reservations')->assertRedirect('/login');
+        $this->get('/reservations')->assertRedirect('/login?from=reservations');
+        $this->get('/admin/users')->assertRedirect('/login');
     }
 
     public function test_admin_pages(): void

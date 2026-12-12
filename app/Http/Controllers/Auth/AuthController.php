@@ -17,9 +17,14 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        return view('auth.login');
+        // 直接點右上角「登入」時，清掉之前被擋下時記住的頁面，登入後回首頁
+        if (! $request->has('from')) {
+            $request->session()->forget('url.intended');
+        }
+
+        return view('auth.login', ['from' => $request->query('from')]);
     }
 
     public function login(Request $request)
