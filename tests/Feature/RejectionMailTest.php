@@ -70,7 +70,7 @@ class RejectionMailTest extends TestCase
         Mail::fake();
 
         $this->reject(['rejection_reason' => '資料不完整'])
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '尚未設定寄信'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '沒有寄出通知信'));
         $this->assertSame('rejected', $this->applicant->fresh()->status);
         Mail::assertNothingSent();
     }
@@ -112,6 +112,9 @@ class RejectionMailTest extends TestCase
         $this->applicant->update(['status' => 'rejected', 'rejection_reason' => '非本院師生', 'password' => 'secret123']);
 
         $this->post('/login', ['email' => $this->applicant->email, 'password' => 'secret123'])
-            ->assertSessionHasErrors(['email' => '你的帳號申請已被退回，原因：非本院師生']);
+            ->assertRedirect('/reapply');
+        $this->assertGuest();
+
+        $this->get('/reapply')->assertOk()->assertSee('退回原因：非本院師生');
     }
 }
