@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class CourseController extends Controller
 {
+    use ChecksCollegeSchedule;
+
     public function index(Request $request)
     {
         $query = Course::query()->with(['room', 'teacher']);
@@ -150,13 +152,14 @@ class CourseController extends Controller
     {
         $data = $request->validate($this->courseRules($request), $this->validationMessages());
         $this->ensureNoReservationConflict($data);
+        $warning = $this->ensureNoCollegeConflict((int) ($data['room_id'] ?? 0), $data, 'room_id');
         $data['teacher_id'] = $request->user()->isAdmin()
             ? ($data['teacher_id'] ?? null)
             : $request->user()->id;
 
         Course::create($data);
 
-        return redirect($this->courseListUrl($request))->with('status', '課程已新增。');
+        return redirect($this->courseListUrl($request))->with('status', '課程已新增。'.$warning);
     }
 
     public function edit(Request $request, Course $course)
@@ -175,13 +178,14 @@ class CourseController extends Controller
         $this->authorizeOwner($request, $course);
         $data = $request->validate($this->courseRules($request, $course->teacher_id), $this->validationMessages());
         $this->ensureNoReservationConflict($data);
+        $warning = $this->ensureNoCollegeConflict((int) ($data['room_id'] ?? 0), $data, 'room_id', $course);
         if (! $request->user()->isAdmin()) {
             $data['teacher_id'] = $request->user()->id;
         }
 
         $course->update($data);
 
-        return redirect($this->courseListUrl($request))->with('status', '課程已更新。');
+        return redirect($this->courseListUrl($request))->with('status', '課程已更新。'.$warning);
     }
 
     public function destroy(Request $request, Course $course)

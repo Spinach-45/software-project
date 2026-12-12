@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Courses\ChecksCollegeSchedule;
 use App\Models\Course;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
  */
 class CourseAdminController extends Controller
 {
+    use ChecksCollegeSchedule;
+
     public function index()
     {
         $courses = Course::with(['teacher', 'room'])->orderBy('date')->orderBy('start_time')->get();
@@ -49,7 +52,13 @@ class CourseAdminController extends Controller
         ]);
 
         $this->ensureNoReservationConflict($course, $data);
+        $warning = $this->ensureNoCollegeConflict($course->room_id, $data, 'course', $course);
         $course->update($data);
+
+        // 拖拉完成後網頁會重新整理，提醒要放在下一頁顯示
+        if ($warning !== '') {
+            $request->session()->flash('status', '課程時間已更新。'.$warning);
+        }
 
         return response()->json(['message' => '課程時間已更新。']);
     }
