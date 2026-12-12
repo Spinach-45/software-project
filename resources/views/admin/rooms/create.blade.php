@@ -78,7 +78,8 @@
                    accept="image/jpeg,image/png,image/webp">
 
             <small class="text-muted">
-                請上傳 2:1 比例的 Equirectangular 全景圖片。
+                請上傳 2:1 比例的 Equirectangular 全景圖片，最大 20MB。
+                上傳的圖片在網站重新部署後會消失；要長期保存，請把圖檔命名為「房號panorama.webp」（例如 115panorama.webp）放進 public/images/panoramas/。
             </small>
 
             @error('panorama_image')

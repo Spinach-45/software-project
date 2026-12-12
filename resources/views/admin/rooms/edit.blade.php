@@ -92,7 +92,8 @@
 
             <small class="text-muted">
                 不選擇新圖片，將保留目前的全景照片。
-                建議使用 2:1 比例的 Equirectangular 圖片。
+                建議使用 2:1 比例的 Equirectangular 圖片，最大 20MB。
+                上傳的圖片在網站重新部署後會消失；要長期保存，請把圖檔命名為「房號panorama.webp」（例如 115panorama.webp）放進 public/images/panoramas/。
             </small>
 
             @error('panorama_image')

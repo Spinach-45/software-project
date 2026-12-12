@@ -5,6 +5,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip git \
     && docker-php-ext-install pdo_pgsql zip opcache \
     && a2enmod rewrite \
+    && printf 'upload_max_filesize=20M\npost_max_size=25M\n' > /usr/local/etc/php/conf.d/uploads.ini \
     && rm -rf /var/lib/apt/lists/*
 
 # 網站根目錄指向 Laravel 的 public/

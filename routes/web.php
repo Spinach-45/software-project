@@ -23,7 +23,8 @@ Route::patterns(array_fill_keys(['room', 'user', 'reservation', 'course'], '[0-9
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    // 同一個 IP 每分鐘最多試 10 次，避免猜密碼
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
     // 註冊只能透過 Google
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');

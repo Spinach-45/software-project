@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * 【模組三：志願排課】負責人：（待填）
+ * 【模組三：志願排課】負責人：shawn-tsai
  *
  * 登入才能使用，限老師與管理員。需求：
  * - 老師登記想排課的時段（課程、日期、區間、希望的教室），新增/修改/刪除
@@ -145,11 +145,16 @@ class CourseController extends Controller
      */
     public function roomSchedule(Request $request, CollegeSchedule $college)
     {
-        $data = $request->validate([
+        // 這是給排課頁用的 JSON 查詢，參數錯誤時回 422 JSON，不要跳轉（否則錯誤訊息會跑到下一個頁面）
+        $validator = \Illuminate\Support\Facades\Validator::make($request->query(), [
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'date' => ['required', 'date_format:Y-m-d'],
             'course' => ['nullable', 'integer'],
         ]);
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+        $data = $validator->validated();
         $room = Room::findOrFail($data['room_id']);
         $events = [];
 

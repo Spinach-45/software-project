@@ -18,6 +18,9 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
+# 讓管理員上傳的檔案（storage/app/public）可以從 /storage 網址讀到
+php artisan storage:link --force || true
+
 php artisan migrate --force
 
 # 資料庫還沒有任何帳號時（第一次部署），寫入測試帳號、教室等資料
