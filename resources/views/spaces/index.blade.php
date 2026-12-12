@@ -3,6 +3,42 @@
 
 @section('title', '空間查詢')
 
+@push('head')
+<style>
+    .space-tabs { display: flex; gap: 8px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .space-tabs a { padding: 8px 18px; font-weight: 600; color: var(--text); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .space-tabs a:hover { color: var(--primary); text-decoration: none; }
+    .space-tabs a.active { color: var(--primary-dark); border-bottom-color: var(--primary); }
+
+    .plan-floors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .plan-floors a { min-width: 52px; padding: 6px 12px; text-align: center; border: 1px solid var(--border); border-radius: 6px; font-weight: 600; color: var(--text); background: #fff; }
+    .plan-floors a:hover { border-color: var(--primary); color: var(--primary); text-decoration: none; }
+    .plan-floors a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* 平面圖比內容區寬，左右撐開到視窗寬度（最多 1500px），字比較看得清楚 */
+    .plan-wide { position: relative; left: 50%; width: min(1500px, calc(100vw - 48px)); transform: translateX(-50%); }
+    .plan-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .plan-map { position: relative; min-width: 760px; }
+    .plan-map img { display: block; width: 100%; height: auto; }
+    .plan-spot { position: absolute; border-radius: 4px; }
+    a.plan-spot { border: 2px solid transparent; box-shadow: inset 0 0 0 2px rgba(20, 94, 157, .45); }
+    a.plan-spot:hover, a.plan-spot:focus { border-color: var(--primary); background: rgba(42, 138, 220, .18); box-shadow: 0 0 0 3px rgba(42, 138, 220, .35); outline: none; }
+    span.plan-spot { cursor: not-allowed; }
+    span.plan-spot:hover { background: rgba(120, 120, 120, .12); }
+    .plan-floor-link { position: absolute; border-radius: 6px; }
+    .plan-floor-link:hover { box-shadow: 0 0 0 2px var(--accent); }
+    .plan-hint { min-height: 1.6em; margin: 10px 0 0; color: var(--muted); }
+    .plan-hint.warn { color: #9b1c1c; }
+    .plan-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 4px; font-size: 14px; color: var(--muted); }
+    .plan-legend i { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; border-radius: 3px; }
+    .plan-legend .ok { box-shadow: inset 0 0 0 2px rgba(20, 94, 157, .6); }
+    .plan-legend .no { background: rgba(120, 120, 120, .15); }
+    .plan-rooms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .plan-rooms a { padding: 4px 12px; border: 1px solid var(--primary); border-radius: 999px; font-size: 14px; }
+    .plan-rooms a:hover { background: var(--primary); color: #fff; text-decoration: none; }
+</style>
+@endpush
+
 @section('content')
 <div class="container mt-4">
 
@@ -13,11 +49,21 @@
         </p>
     </div>
 
+    <nav class="space-tabs">
+        <a href="{{ route('spaces.index', ['floor' => $planFloor]) }}" @class(['active' => $tab === 'map'])>樓層平面圖</a>
+        <a href="{{ route('spaces.index', ['view' => 'list']) }}" @class(['active' => $tab === 'list'])>教室列表</a>
+    </nav>
+
+    @if ($tab === 'map')
+        @include('spaces.partials.floor-plan')
+    @else
+
     {{-- 搜尋與篩選 --}}
     <div class="card mb-4">
         <div class="card-body">
 
             <form action="{{ route('spaces.index') }}" method="GET">
+                <input type="hidden" name="view" value="list">
                 <div class="row g-3">
 
                     <div class="col-md-3">
@@ -74,14 +120,9 @@
                             搜尋
                         </button>
 
-                        <a href="{{ route('spaces.index') }}"
+                        <a href="{{ route('spaces.index', ['view' => 'list']) }}"
                            class="btn btn-outline-secondary">
                             清除
-                        </a>
-
-                        <a href="{{ route('spaces.map') }}"
-                           class="btn btn-outline-success">
-                            樓層地圖
                         </a>
                     </div>
 
@@ -167,6 +208,8 @@
         @endforelse
 
     </div>
+
+    @endif
 
 </div>
 @endsection

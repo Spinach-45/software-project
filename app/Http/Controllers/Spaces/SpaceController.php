@@ -8,9 +8,15 @@ use Illuminate\Http\Request;
 
 class SpaceController extends Controller
 {
-    // 教室列表、搜尋與篩選
+    // 空間查詢：預設顯示樓層平面圖；有搜尋條件或 view=list 時顯示教室列表
     public function index(Request $request)
     {
+        $tab = $request->query('view') === 'list'
+            || $request->filled('keyword')
+            || $request->filled('type')
+            || $request->filled('capacity')
+            ? 'list' : 'map';
+
         $query = Room::query();
 
         // 關鍵字搜尋
@@ -50,10 +56,9 @@ class SpaceController extends Controller
             ->orderBy('type')
             ->pluck('type');
 
-        return view('spaces.index', compact(
-            'rooms',
-            'floors',
-            'types'
+        return view('spaces.index', array_merge(
+            compact('tab', 'rooms', 'floors', 'types'),
+            $this->floorPlan($request)
         ));
     }
 
@@ -63,53 +68,64 @@ class SpaceController extends Controller
         return view('spaces.show', compact('room'));
     }
 
-    // 樓層平面圖
+    // 舊網址：樓層平面圖已併入空間查詢頁
     public function map(Request $request)
     {
-        $floors = Room::whereNotNull('floor')
-            ->distinct()
-            ->orderBy('floor')
-            ->pluck('floor');
+        return redirect()->route('spaces.index', $request->only('floor'));
+    }
 
-        $selectedFloor = $request->query('floor');
+    /**
+     * 平面圖資料：目前樓層、圖上的房間方塊（對得到教室資料的才可點），
+     * 以及這一層裡平面圖上找不到對應方塊的教室（列在圖下方）。
+     */
+    private function floorPlan(Request $request): array
+    {
+        $plans = config('floorplans.floors', []);
 
-        if (!$floors->contains($selectedFloor)) {
-            $selectedFloor = $floors->first();
+        $planFloor = strtoupper(str_replace(' ', '', (string) $request->query('floor')));
+        if (!array_key_exists($planFloor, $plans)) {
+            $planFloor = array_key_exists('1F', $plans) ? '1F' : array_key_first($plans);
         }
 
-        $rooms = $selectedFloor
-            ? Room::where('floor', $selectedFloor)
-                ->orderBy('code')
-                ->get()
-            : collect();
+        $allRooms = Room::orderBy('code')->get();
+        $roomsByCode = $allRooms->keyBy(fn ($room) => self::planCode($room->code));
 
-        $mappedRooms = $rooms->filter(function ($room) {
-            return $room->map_x !== null
-                && $room->map_y !== null;
-        });
-
-        // 樓層圖片路徑，例如 2F.png、3F.png、4F.png
-        $floorImage = null;
-
-        if ($selectedFloor) {
-            $floorFileName = strtolower(
-                str_replace(' ', '', $selectedFloor)
-            );
-
-            $floorImage = 'images/floorplans/' .
-                $floorFileName . '.png';
+        $planRooms = [];
+        $linked = [];
+        foreach ($plans[$planFloor]['rooms'] ?? [] as $spot) {
+            $spot['room'] = null;
+            foreach ($spot['codes'] as $code) {
+                if ($room = $roomsByCode->get(self::planCode($code))) {
+                    $spot['room'] = $room;
+                    $linked[$room->id] = true;
+                    break;
+                }
+            }
+            $planRooms[] = $spot;
         }
 
-        $floorImageExists = $floorImage !== null
-            && file_exists(public_path($floorImage));
+        $otherRooms = $allRooms->filter(fn ($room) =>
+            !isset($linked[$room->id])
+            && strtoupper(str_replace(' ', '', (string) $room->floor)) === $planFloor
+        );
 
-        return view('spaces.map', compact(
-            'floors',
-            'selectedFloor',
-            'rooms',
-            'mappedRooms',
-            'floorImage',
-            'floorImageExists'
-        ));
+        return [
+            'plans' => $plans,
+            'planFloor' => $planFloor,
+            'plan' => $plans[$planFloor] ?? null,
+            'planRooms' => $planRooms,
+            'otherRooms' => $otherRooms->values(),
+        ];
+    }
+
+    /**
+     * 把房號統一成平面圖上的寫法，例如 M115 → 115、m b11 → B11，
+     * 讓圖上的 115 可以對到資料庫裡的 115 或 M115。
+     */
+    public static function planCode(?string $code): string
+    {
+        $code = strtoupper(preg_replace('/\s+/', '', (string) $code));
+
+        return preg_replace('/^M(?=B?\d)/', '', $code);
     }
 }

@@ -20,7 +20,7 @@ class PagesTest extends TestCase
 
     public function test_public_pages(): void
     {
-        foreach (['/', '/spaces', '/spaces/map', '/spaces/1', '/login', '/register'] as $url) {
+        foreach (['/', '/spaces', '/spaces?view=list', '/spaces/1', '/login', '/register'] as $url) {
             $this->get($url)->assertOk();
         }
     }
