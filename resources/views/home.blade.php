@@ -14,7 +14,7 @@
     <div class="cards">
         <a class="card" href="{{ route('spaces.index') }}">
             <h2>空間查詢</h2>
-            <p>瀏覽管院教室資訊、360 全景照片與平面圖，不須登入。</p>
+            <p>瀏覽管院教室資訊、照片與平面圖，不須登入。</p>
         </a>
         <a class="card" href="{{ route('reservations.index') }}">
             <h2>預約借用</h2>

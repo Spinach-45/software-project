@@ -4,10 +4,9 @@
 @section('title', $room->name)
 
 @push('head')
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"
-    >
+    @if ($room->ownPanoramaUrl())
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+    @endif
 
     <style>
         .panorama {
@@ -40,8 +39,7 @@
 
     @php
         $photos = $room->photoUrls();
-        $ownPanorama = $room->ownPanoramaUrl();
-        $panoramaUrl = $ownPanorama ?? asset(\App\Models\Room::PLACEHOLDER_PANORAMA);
+        $panoramaUrl = $room->ownPanoramaUrl();
         $photoSource = config('room_photos.' . \App\Http\Controllers\Spaces\SpaceController::planCode($room->code));
     @endphp
 
@@ -93,17 +91,16 @@
         </tbody>
     </table>
 
-    <h2>360 全景照片</h2>
+    {{-- 只有這間教室自己的實景全景才顯示，沒有就整區不放 --}}
+    @if ($panoramaUrl)
+        <h2>360 全景照片</h2>
 
-    @unless ($ownPanorama)
-        <p class="muted">這是示意用的 360 全景，不是本教室的實景。</p>
-    @endunless
+        <div id="panorama" class="panorama"></div>
 
-    <div id="panorama" class="panorama"></div>
-
-    <p id="panorama-error" class="panorama-error" hidden>
-        全景照片載入失敗，請檢查圖片格式。
-    </p>
+        <p id="panorama-error" class="panorama-error" hidden>
+            全景照片載入失敗，請檢查圖片格式。
+        </p>
+    @endif
 
 @endsection
 
@@ -121,6 +118,7 @@
         });
     </script>
 
+    @if ($room->ownPanoramaUrl())
     <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 
         <script>
@@ -179,5 +177,6 @@
                 initializePanorama();
             })();
         </script>
+    @endif
 
 @endpush
