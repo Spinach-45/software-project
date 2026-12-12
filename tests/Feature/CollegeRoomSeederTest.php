@@ -21,7 +21,7 @@ class CollegeRoomSeederTest extends TestCase
         $this->seed(CollegeRoomSeeder::class);
         $this->seed(CollegeRoomSeeder::class); // 重複執行不會多出資料
 
-        $this->assertSame(29, Room::count());
+        $this->assertSame(30, Room::count());
         $this->assertSame(22, Room::where('is_reservable', true)->count());
         $this->assertSame('原本的名稱', Room::firstWhere('code', 'M115')->name);
         $this->assertSame(270, Room::firstWhere('code', 'M268')->capacity);
