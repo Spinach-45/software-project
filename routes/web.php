@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\ReapplyController;
 use App\Http\Controllers\Courses\CourseController;
 use App\Http\Controllers\Reservations\ReservationController;
@@ -37,6 +38,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/reapply', [ReapplyController::class, 'store']);
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// 用密碼登入的帳號修改自己的密碼
+Route::middleware('auth')->group(function () {
+    Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+});
 
 /*
 | 模組一：管院空間查詢（不須登入）

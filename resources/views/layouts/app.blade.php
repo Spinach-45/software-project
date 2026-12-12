@@ -21,6 +21,9 @@
         <div class="account">
             @auth
                 <span>{{ auth()->user()->name }}（{{ \App\Models\User::ROLES[auth()->user()->role] }}）</span>
+                @unless (auth()->user()->google_id)
+                    <a href="{{ route('password.edit') }}">修改密碼</a>
+                @endunless
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="link">登出</button>
