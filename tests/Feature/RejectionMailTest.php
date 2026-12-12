@@ -46,7 +46,7 @@ class RejectionMailTest extends TestCase
 
         $this->reject(['rejection_reason' => '請使用學校信箱註冊'])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄信通知'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄退回通知信到'));
 
         $this->assertSame('請使用學校信箱註冊', $this->applicant->fresh()->rejection_reason);
         Mail::assertSent(AccountRejected::class, function (AccountRejected $mail) {
@@ -94,7 +94,7 @@ class RejectionMailTest extends TestCase
         ]);
 
         $this->reject(['rejection_reason' => '資料不完整'])
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄信通知'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄退回通知信到'));
 
         Http::assertSent(function ($request) {
             if (! str_contains($request->url(), 'gmail.googleapis.com')) {

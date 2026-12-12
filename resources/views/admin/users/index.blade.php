@@ -10,8 +10,10 @@
     @endif
     <form method="POST" action="{{ route('admin.users.mail-test') }}" class="inline-form">
         @csrf
-        <button type="submit">寄測試信到我的信箱</button>
-        <span class="muted">確認退回通知信寄得出去。已退回的帳號改了退回原因再儲存，會重寄一次通知信。</span>
+        <input type="email" name="to" value="{{ old('to', str_ends_with(auth()->user()->email, '@example.com') ? '' : auth()->user()->email) }}"
+               placeholder="收測試信的信箱，例如自己的 Gmail" aria-label="收測試信的信箱" required>
+        <button type="submit">寄測試信</button>
+        <span class="muted">確認退回通知信寄得出去（退回通知一律寄到被退回帳號的 Email）。已退回的帳號改了退回原因再儲存，會重寄一次通知信。</span>
     </form>
 
     <form method="GET" action="{{ route('admin.users.index') }}" class="user-search">

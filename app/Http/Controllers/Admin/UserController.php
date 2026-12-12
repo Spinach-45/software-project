@@ -93,11 +93,16 @@ class UserController extends Controller
             return back()->withErrors(['mail' => "無法寄測試信：{$problem}"]);
         }
 
-        $admin = $request->user();
+        // 測試信寄到管理員填的信箱；沒填就寄到自己的帳號 Email（範例帳號 admin@example.com 是收不到信的）
+        $to = trim((string) $request->input('to')) ?: $request->user()->email;
+
+        validator(['to' => $to], ['to' => ['required', 'email']], [
+            'to.email' => '測試信的收件信箱格式不正確。',
+        ])->validate();
 
         try {
-            Mail::raw("這是「".config('app.name')."」的寄信測試。收到這封信代表退回通知信可以正常寄出。", function ($message) use ($admin) {
-                $message->to($admin->email)->subject('【'.config('app.name').'】寄信測試');
+            Mail::raw("這是「".config('app.name')."」的寄信測試。收到這封信代表退回通知信可以正常寄出。", function ($message) use ($to) {
+                $message->to($to)->subject('【'.config('app.name').'】寄信測試');
             });
         } catch (Throwable $e) {
             report($e);
@@ -105,7 +110,7 @@ class UserController extends Controller
             return back()->withErrors(['mail' => '測試信寄送失敗：'.self::describeFailure($e)]);
         }
 
-        return back()->with('status', "已寄出測試信到 {$admin->email}，請到信箱（含垃圾郵件）確認");
+        return back()->with('status', "已寄出測試信到 {$to}，請到信箱（含垃圾郵件）確認");
     }
 
     /** 寄退回通知信；沒設定寄信或寄送失敗都不影響退回本身，只記錄下來 */
@@ -125,7 +130,7 @@ class UserController extends Controller
             return '，但通知信寄送失敗（'.self::describeFailure($e).'），請另行通知對方';
         }
 
-        return '，已寄信通知對方';
+        return "，已寄退回通知信到 {$user->email}";
     }
 
     /** 寄信設定缺了什麼；設定完整時回傳 null */

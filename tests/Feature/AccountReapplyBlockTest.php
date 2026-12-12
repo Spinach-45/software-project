@@ -212,7 +212,7 @@ class AccountReapplyBlockTest extends TestCase
 
         $this->actingAs($this->admin)
             ->patch("/admin/users/{$user->id}", ['status' => 'rejected', 'role' => 'user', 'rejection_reason' => '請改用 @ncnu.edu.tw 信箱'])
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄信通知'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄退回通知信到'));
         Mail::assertSent(AccountRejected::class, 1);
     }
 
@@ -250,5 +250,45 @@ class AccountReapplyBlockTest extends TestCase
             ->assertSessionHas('status', fn ($s) => str_contains($s, $this->admin->email));
         Http::assertSent(fn ($r) => str_contains($r->url(), 'gmail.googleapis.com')
             && str_contains(base64_decode(strtr($r['raw'], '-_', '+/')), $this->admin->email));
+    }
+
+    public function test_mail_test_goes_to_typed_address(): void
+    {
+        config(['mail.default' => 'gmail', 'services.gmail' => ['client_id' => 'id', 'client_secret' => 'secret', 'refresh_token' => 'token']]);
+        Http::fake([
+            'oauth2.googleapis.com/*' => Http::response(['access_token' => 'abc']),
+            'gmail.googleapis.com/*' => Http::response(['id' => '1']),
+        ]);
+
+        $this->actingAs($this->admin)->post('/admin/users/mail-test', ['to' => 'me@gmail.com'])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, 'me@gmail.com'));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'gmail.googleapis.com')
+            && str_contains(base64_decode(strtr($r['raw'], '-_', '+/')), 'To: me@gmail.com'));
+
+        $this->actingAs($this->admin)->post('/admin/users/mail-test', ['to' => 'not-an-email'])->assertSessionHasErrors('to');
+    }
+
+    public function test_rejection_mail_goes_to_rejected_user_not_admin(): void
+    {
+        config(['mail.default' => 'gmail', 'services.gmail' => ['client_id' => 'id', 'client_secret' => 'secret', 'refresh_token' => 'token']]);
+        Http::fake([
+            'oauth2.googleapis.com/*' => Http::response(['access_token' => 'abc']),
+            'gmail.googleapis.com/*' => Http::response(['id' => '1']),
+        ]);
+        $this->admin->update(['email' => 'admin@example.com']);
+        $user = User::factory()->create(['email' => 'student@gmail.com', 'status' => 'pending', 'role' => 'user']);
+
+        $this->actingAs($this->admin)
+            ->patch("/admin/users/{$user->id}", ['status' => 'rejected', 'role' => 'user', 'rejection_reason' => '資料不完整'])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '已寄退回通知信到 student@gmail.com'));
+
+        Http::assertSent(function ($r) {
+            if (! str_contains($r->url(), 'gmail.googleapis.com')) {
+                return false;
+            }
+            $raw = base64_decode(strtr($r['raw'], '-_', '+/'));
+
+            return (bool) preg_match('/^To: .*student@gmail\.com/m', $raw) && ! str_contains($raw, 'admin@example.com');
+        });
     }
 }
