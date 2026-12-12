@@ -58,6 +58,17 @@ class Reservation extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** 待審核的可以取消；已通過的要在開始時間之前 */
+    public function canCancel(): bool
+    {
+        if ($this->status === 'pending') {
+            return true;
+        }
+
+        return $this->status === 'approved'
+            && $this->date->copy()->setTimeFromTimeString($this->start_time)->isFuture();
+    }
+
     /** 把資料庫的時間（可能是 10:00 或 10:00:00）統一成 10:00 */
     public static function hhmm(?string $time): string
     {

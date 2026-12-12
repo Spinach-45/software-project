@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
+// 網址裡的編號只接受數字（太長或不是數字就回 404，不要讓資料庫報錯）
+Route::patterns(array_fill_keys(['room', 'user', 'reservation', 'course'], '[0-9]{1,9}'));
+
 /*
 | 共用：帳號
 */
@@ -45,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservations/week', [ReservationController::class, 'week'])->name('reservations.week');
     Route::get('/reservations/create', [ReservationController::class, 'create'])->name('reservations.create');
     Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+    Route::patch('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
 
     /*
     | 模組三：志願排課（老師、管理員）

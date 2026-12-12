@@ -48,8 +48,9 @@ class SpaceController extends Controller
         }
 
         // 最低容納人數
-        if ($request->filled('capacity')) {
-            $query->where('capacity', '>=', $request->capacity);
+        $capacity = filter_var($request->query('capacity'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]);
+        if ($capacity !== false) {
+            $query->where('capacity', '>=', $capacity);
         }
 
         $rooms = $query->orderBy('code')->get();

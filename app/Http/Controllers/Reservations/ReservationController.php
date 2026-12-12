@@ -126,7 +126,7 @@ class ReservationController extends Controller
         $end = 'regex:/^((0[89]|1\d|2[01]):(00|30)|22:00)$/';
 
         $validator = Validator::make($request->all(), [
-            'room_id' => ['required', Rule::exists('rooms', 'id')->where('is_reservable', true)],
+            'room_id' => ['required', 'integer', Rule::exists('rooms', 'id')->where('is_reservable', true)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'start_time' => ['required', $start],
             'end_time' => ['required', $end, 'after:start_time'],
@@ -157,6 +157,12 @@ class ReservationController extends Controller
 
         $validator->after(function ($v) use ($request, $items, $college, &$collegeUnknown) {
             if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+            // 今天已經開始的時段不能再預約（日期格式是 Y-m-d，時間是 H:i，可以直接比字串）
+            if ($request->date === now()->toDateString() && $request->start_time < now()->format('H:i')) {
+                $v->errors()->add('start_time', '這個時段已經過了，請選晚一點的時間。');
+
                 return;
             }
             if (Item::whereIn('id', array_keys($items))->count() !== count($items)) {
@@ -202,5 +208,19 @@ class ReservationController extends Controller
         }
 
         return redirect()->route('reservations.index')->with('status', $message);
+    }
+
+    /** 取消自己的預約 */
+    public function cancel(Request $request, Reservation $reservation)
+    {
+        abort_unless($reservation->user_id === $request->user()->id, 403, '只能取消自己的預約');
+
+        if (! $reservation->canCancel()) {
+            return back()->withErrors(['reservation' => '這筆預約已經不能取消。']);
+        }
+
+        $reservation->update(['status' => 'cancelled']);
+
+        return back()->with('status', '已取消預約。');
     }
 }
