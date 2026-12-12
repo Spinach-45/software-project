@@ -23,8 +23,7 @@ class DatabaseSeeder extends Seeder
         $student = User::create(['name' => '陳同學', 'email' => 'user@example.com', 'password' => 'password', 'role' => 'user', 'status' => 'approved']);
         User::create(['name' => '待審核同學', 'email' => 'pending@example.com', 'password' => 'password', 'role' => 'user', 'status' => 'pending']);
 
-        // TODO(模組一)：改成管院網站上的真實教室資料
-        // https://www.ibs.ncnu.edu.tw/index.php/resources/space-classroom
+        // 範例教室；管院與資管系的真實教室由 CollegeRoomSeeder 匯入
         $rooms = collect([
             ['code' => 'M101', 'name' => '一般教室 101', 'floor' => '1F', 'type' => '一般教室', 'capacity' => 60, 'equipment' => '投影機、麥克風', 'map_x' => 20, 'map_y' => 30],
             ['code' => 'M102', 'name' => '一般教室 102', 'floor' => '1F', 'type' => '一般教室', 'capacity' => 60, 'equipment' => '投影機、麥克風', 'map_x' => 40, 'map_y' => 30],

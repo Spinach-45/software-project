@@ -2,7 +2,7 @@
 
 軟體工程學期專案。三個模組共用同一套帳號與同一個 PostgreSQL 資料庫。
 
-**線上網站：** https://software-project-ylbe.onrender.com （測試帳號見下方，免費方案閒置後第一次打開要等約 50 秒）
+**線上網站：** https://software-project-ylbe.onrender.com （免費方案閒置後第一次打開要等約 50 秒；線上的管理員密碼已更換，需要請洽組員）
 
 - 技術：Laravel 13（PHP 8.3）+ PostgreSQL
 - 頁面：Blade 樣板 + 純 CSS（`public/css/app.css`），不需要 Node.js 或打包工具
@@ -35,7 +35,7 @@ php artisan serve
 
 打開 http://localhost:8000
 
-### 測試帳號（密碼都是 `password`）
+### 本機測試帳號（`php artisan migrate:fresh --seed` 建立，密碼都是 `password`）
 
 | Email | 身分 |
 |---|---|
@@ -55,21 +55,19 @@ php artisan test
 
 | 模組 | 負責人 | 主要檔案 |
 |---|---|---|
-| 共用：帳號註冊、審核、登入登出 | （待填） | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
+| 共用：帳號註冊、審核、登入登出 | Ryan Chung | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
 | 模組一：管院空間查詢 | klar | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
 | 模組二：空間/物品預約借用 | Ryan Chung | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
-| 模組三：志願排課 | （待填） | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
-
-還沒做的地方在程式裡標了 `TODO(模組三)` 等字樣，搜尋就能找到。還沒做的頁面會顯示黃色的「這個頁面還沒做」提示。
+| 模組三：志願排課 | shawn-tsai | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
 ## 目前進度
 
 | 部分 | 狀態 | 內容 |
 |---|---|---|
-| 共用帳號 | ✅ 完成 | 用 Google 註冊（一般使用者／老師）、新帳號待審核、管理員審核與調整角色、登入登出 |
-| 模組一：空間查詢 | ✅ 完成 | 教室列表與詳細資料、1F～4F 平面圖標記、360 全景、管理員新增／編輯／刪除教室 |
-| 模組二：預約借用 | ✅ 完成 | 預約表單（含物品）、時段與物品數量衝突檢查、週借用表、管理員審核／借出／歸還 |
-| 模組三：志願排課 | ⬜ 未開始 | 排課日曆、新增／編輯課程、管理員課程管理、排課衝突頁 |
+| 共用帳號 | ✅ 完成 | 用 Google 註冊（一般使用者／老師，需填電話）、新帳號待審核、管理員審核與調整角色、帳號搜尋、退回要填原因並寄信通知、退回後可重新申請、封鎖帳號、登入登出（連續失敗會暫時鎖定） |
+| 模組一：空間查詢 | ✅ 完成 | B1～5F 樓層平面圖（點房號看教室）、教室列表與篩選、教室照片與設備、360 全景（沒有實景的教室顯示示意圖）、各教室使用情況（含管院課表）、管理員新增／編輯／刪除教室 |
+| 模組二：預約借用 | ✅ 完成 | 預約表單（含物品、月曆選日期）、時段與物品數量衝突檢查（含管院課表、不能預約已過的時段）、取消預約、週借用表、管理員審核／借出／歸還 |
+| 模組三：志願排課 | ✅ 完成 | 新增／編輯／刪除課程（選教室與日期時即時顯示當天使用情形）、排課週日曆（管理員可拖拉調整）、管理員課程管理、排課衝突頁、檢查管院課表與已通過的預約 |
 | 部署 | ✅ 完成 | Neon（資料庫）+ Render（網站），`main` 更新後自動部署 |
 
 模組二的設計與任務拆解在 [`docs/模組二實作計畫.md`](docs/模組二實作計畫.md)。
@@ -78,7 +76,7 @@ php artisan test
 
 | 資料表 | 用途 | 使用的模組 |
 |---|---|---|
-| users | 帳號，`role` = admin / teacher / user，`status` = pending / approved / rejected | 全部 |
+| users | 帳號，`role` = admin / teacher / user，`status` = pending / approved / rejected / blocked | 全部 |
 | rooms | 教室：編號、名稱、樓層、類型、容納人數、設備、全景照片、平面圖座標 | 全部 |
 | items | 可借用物品：鑰匙、投影筆、筆電… | 模組二 |
 | reservations | 預約單：教室、日期、時段、狀態、審核意見、借出與歸還時間 | 模組二 |
@@ -138,10 +136,11 @@ git switch feature/module1-space   # 換成自己的分支
 
 `git merge main` 出現衝突時，打開有衝突的檔案，保留雙方需要的程式碼，刪掉 `<<<<<<<`、`=======`、`>>>>>>>` 標記，再 `git add` 和 `git commit`。不確定別人的程式碼要不要留，就先問寫那段的組員。
 
-## 完整款整合（最後一週）
+## 模組之間的整合
 
-- 空間查詢 ↔ 借用：教室詳細頁加上「預約這間教室」，週借用表也顯示該教室資訊
-- 排課 ↔ 借用：預約時檢查是否和已排的課程衝突，週借用表同時顯示課程
+- 空間查詢 ↔ 借用：教室使用情況頁同時列出預約、排課與管院課表
+- 排課 ↔ 借用：預約時檢查是否和已排的課程衝突，排課時檢查已通過的預約，週借用表同時顯示課程
+- 三個模組都會讀取管院公開課表（`app/Services/CollegeSchedule.php`），讀不到時放行並提醒
 
 ## Google 註冊／登入
 
