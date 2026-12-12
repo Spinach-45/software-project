@@ -31,6 +31,16 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      # 寄信（退回註冊通知）：Render 免費方案擋 SMTP，所以用 Gmail API。步驟見 docs/寄信設定.md
+      # 沒填 GMAIL_REFRESH_TOKEN 時一樣可以退回帳號，只是不寄信
+      - key: MAIL_MAILER
+        value: gmail
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: 管院空間與排課系統
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
       # 登入狀態存在加密 cookie、快取存在主機檔案，每次開頁面不用再連資料庫
       - key: SESSION_DRIVER
         value: cookie

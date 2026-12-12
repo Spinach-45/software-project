@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
     */
     Route::middleware('role:teacher,admin')->group(function () {
         Route::get('/courses/calendar', [CourseController::class, 'calendar'])->name('courses.calendar');
+        Route::get('/courses/room-schedule', [CourseController::class, 'roomSchedule'])->name('courses.room-schedule');
         Route::resource('courses', CourseController::class)->except('show');
     });
 

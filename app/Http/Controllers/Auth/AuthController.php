@@ -34,7 +34,7 @@ class AuthController extends Controller
         }
 
         if (! Auth::user()->isApproved()) {
-            $message = Auth::user()->status === 'rejected' ? '你的帳號申請已被退回' : '你的帳號尚未通過審核';
+            $message = Auth::user()->blockedMessage();
             Auth::logout();
 
             return back()->withErrors(['email' => $message])->onlyInput('email');
