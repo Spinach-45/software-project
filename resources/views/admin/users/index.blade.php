@@ -5,6 +5,15 @@
 @section('content')
     <h1>帳號審核</h1>
 
+    @if ($mailProblem)
+        <div class="alert todo">退回通知信目前寄不出去：{{ $mailProblem }}。帳號一樣可以退回，被退回的人登入時會看到原因。</div>
+    @endif
+    <form method="POST" action="{{ route('admin.users.mail-test') }}" class="inline-form">
+        @csrf
+        <button type="submit">寄測試信到我的信箱</button>
+        <span class="muted">確認退回通知信寄得出去。已退回的帳號改了退回原因再儲存，會重寄一次通知信。</span>
+    </form>
+
     <form method="GET" action="{{ route('admin.users.index') }}" class="user-search">
         <input type="search" name="q" value="{{ $keyword }}" placeholder="搜尋姓名、Email 或電話" aria-label="搜尋帳號">
         <select name="role" aria-label="角色">
@@ -26,7 +35,12 @@
             <tbody>
             @forelse ($users as $user)
                 <tr>
-                        <td>{{ $user->name }}</td>
+                        <td>
+                            {{ $user->name }}
+                            @if ($user->status === 'pending' && $user->reapplied_at)
+                                <span class="muted">（{{ $user->reapplied_at->format('m/d H:i') }} 退回後重新申請）</span>
+                            @endif
+                        </td>
                         <td>{{ $user->email }}</td>
                         <td>{{ $user->phone ?? '—' }}</td>
                         <td>{{ $user->created_at->format('Y-m-d H:i') }}</td>
@@ -52,7 +66,7 @@
                         <td>
                             <form id="user-{{ $user->id }}" method="POST" action="{{ route('admin.users.update', $user) }}">
                                 @csrf @method('PATCH')
-                                <button type="submit">儲存</button>
+                                <button type="submit" class="js-user-save">儲存</button>
                             </form>
                         </td>
                 </tr>
@@ -74,6 +88,17 @@
                 if (input.required && !input.value) input.focus();
             }
             select.addEventListener('change', sync);
+        });
+
+        // 改成「已封鎖」前再確認一次；封鎖後對方不能登入，也不能用同一個 Email 或 Google 帳號重新申請
+        document.querySelectorAll('.js-user-save').forEach(function (button) {
+            button.form.addEventListener('submit', function (event) {
+                var select = document.querySelector('.js-user-status[form="' + button.form.id + '"]');
+                if (select.value === 'blocked' && select.dataset.was !== 'blocked'
+                    && !confirm('確定要封鎖這個帳號嗎？對方將無法登入，也不能用同一個 Email 或 Google 帳號重新申請。改回其他狀態即可解除封鎖。')) {
+                    event.preventDefault();
+                }
+            });
         });
     </script>
 @endsection

@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
@@ -55,9 +54,9 @@ class GoogleAuthController extends Controller
             return $this->login($request, $user);
         }
 
-        // 這個 Email 已經綁了另一個 Google 帳號
-        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
-            return $this->fail('這個 Email 已經綁定其他 Google 帳號');
+        // 這個 Email 已經綁了另一個 Google 帳號（被封鎖的帳號直接說明封鎖）
+        if ($taken = User::whereRaw('lower(email) = ?', [$email])->first()) {
+            return $this->fail($taken->isBlocked() ? $taken->blockedMessage() : '這個 Email 已經綁定其他 Google 帳號');
         }
 
         // 第一次使用：先請使用者選身分，再建立帳號
@@ -90,21 +89,15 @@ class GoogleAuthController extends Controller
             return redirect()->route('register');
         }
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            // 8 到 15 個數字，可含開頭的 +、空格、-、括號、#（分機）
-            'phone' => ['required', 'string', 'max:30', 'regex:/^(?=(?:\D*\d){8,15}\D*$)\+?[\d\- ()#]+$/'],
-            'role' => ['required', Rule::in(['teacher', 'user'])], // 不能自己註冊成管理員
-        ], [
-            'phone.required' => '請填寫電話號碼。',
-            'phone.max' => '電話號碼太長了。',
-            'phone.regex' => '電話號碼格式不正確，例如 0912-345-678 或 049-2910960。',
-        ]);
+        $data = $request->validate(User::PROFILE_RULES, User::PROFILE_MESSAGES);
 
         $request->session()->forget('google_profile');
 
-        if (User::where('email', $profile['email'])->orWhere('google_id', $profile['google_id'])->exists()) {
-            return $this->fail('這個帳號已經註冊過了，請直接登入');
+        $existing = User::whereRaw('lower(email) = ?', [Str::lower($profile['email'])])
+            ->orWhere('google_id', $profile['google_id'])->first();
+
+        if ($existing) {
+            return $this->fail($existing->isBlocked() ? $existing->blockedMessage() : '這個帳號已經註冊過了，請直接登入');
         }
 
         $user = new User($data + [
@@ -140,6 +133,11 @@ class GoogleAuthController extends Controller
 
     private function login(Request $request, User $user)
     {
+        // 被退回的人：確認是本人後帶到重新申請頁
+        if ($user->isRejected()) {
+            return ReapplyController::start($request, $user);
+        }
+
         if (! $user->isApproved()) {
             return $this->fail($user->blockedMessage());
         }

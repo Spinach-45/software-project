@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('password');
             // 共用帳號欄位：所有模組都依這兩個欄位判斷權限
             $table->string('role')->default('user');      // admin | teacher | user
-            $table->string('status')->default('pending'); // pending | approved | rejected
+            $table->string('status')->default('pending'); // pending | approved | rejected | blocked
             $table->rememberToken();
             $table->timestamps();
         });

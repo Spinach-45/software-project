@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\ReapplyController;
 use App\Http\Controllers\Courses\CourseController;
 use App\Http\Controllers\Reservations\ReservationController;
 use App\Http\Controllers\Spaces\SpaceController;
@@ -29,6 +30,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
     Route::get('/auth/google/register', [GoogleAuthController::class, 'showRegister'])->name('auth.google.register');
     Route::post('/auth/google/register', [GoogleAuthController::class, 'register']);
+
+    // 被退回的人登入後到這裡看原因、重新申請
+    Route::get('/reapply', [ReapplyController::class, 'show'])->name('reapply');
+    Route::post('/reapply', [ReapplyController::class, 'store']);
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -66,6 +71,7 @@ Route::middleware('auth')->group(function () {
         // 共用：帳號審核
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/users/mail-test', [UserController::class, 'mailTest'])->name('users.mail-test');
 
         // 模組一：教室資料管理
         Route::resource('rooms', RoomController::class)->except('show');

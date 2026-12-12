@@ -93,6 +93,7 @@ button.link:hover { background: none; color: var(--primary-dark); }
 /* 模組二：預約借用 */
 .user-search { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .user-search input { flex: 1 1 220px; max-width: 360px; }
+.inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .reject-reason { display: block; margin-top: 4px; min-width: 200px; }
 .reject-reason[hidden] { display: none; }
 .form-row { display: flex; gap: 16px; flex-wrap: wrap; }

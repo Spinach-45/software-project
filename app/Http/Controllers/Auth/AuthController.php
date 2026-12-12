@@ -34,8 +34,15 @@ class AuthController extends Controller
         }
 
         if (! Auth::user()->isApproved()) {
-            $message = Auth::user()->blockedMessage();
+            $user = Auth::user();
             Auth::logout();
+
+            // 被退回的人：密碼正確代表是本人，帶到重新申請頁
+            if ($user->isRejected()) {
+                return ReapplyController::start($request, $user);
+            }
+
+            $message = $user->blockedMessage();
 
             return back()->withErrors(['email' => $message])->onlyInput('email');
         }
