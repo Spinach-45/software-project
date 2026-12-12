@@ -5,6 +5,20 @@
 @section('content')
     <h1>帳號審核</h1>
 
+    <form method="GET" action="{{ route('admin.users.index') }}" class="user-search">
+        <input type="search" name="q" value="{{ $keyword }}" placeholder="搜尋姓名、Email 或電話" aria-label="搜尋帳號">
+        <select name="role" aria-label="角色">
+            <option value="">所有角色</option>
+            @foreach (\App\Models\User::ROLES as $value => $label)
+                <option value="{{ $value }}" @selected($role === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <button type="submit">搜尋</button>
+        @if ($keyword !== '' || $role !== '')
+            <a href="{{ route('admin.users.index') }}">清除搜尋</a>
+        @endif
+    </form>
+
     @foreach (['待審核' => $pending, '所有帳號' => $others] as $heading => $users)
         <h2>{{ $heading }}（{{ $users->count() }}）</h2>
         <table>
@@ -38,7 +52,7 @@
                         </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="muted">沒有資料</td></tr>
+                <tr><td colspan="7" class="muted">{{ $keyword !== '' || $role !== '' ? '沒有符合的帳號' : '沒有資料' }}</td></tr>
             @endforelse
             </tbody>
         </table>
