@@ -79,6 +79,12 @@ button.link:hover { background: none; color: var(--primary-dark); }
 .alert.error { background: #fde8e8; color: #9b1c1c; }
 .alert.todo { background: #fff8e1; color: #7a5b00; border: 1px dashed #e0b400; }
 .muted { color: var(--muted); }
+.nav-note { font-size: .8em; opacity: .85; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fff8e1; color: #7a5b00; border: 1px solid #e0b400; font-size: 13px; font-weight: normal; vertical-align: middle; }
+.forbidden { text-align: center; padding: 40px 16px; }
+a.button { display: inline-block; padding: 6px 14px; border-radius: 4px; background: var(--primary); color: #fff; }
+a.button:hover { background: var(--primary-dark); color: #fff; text-decoration: none; }
+.forbidden .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .info { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; background: var(--bg-soft); padding: 16px; border-radius: 8px; }
 .info dt { font-weight: 600; color: var(--heading); }
 .info dd { margin: 0; }

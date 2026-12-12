@@ -41,9 +41,10 @@ class SiteFixesTest extends TestCase
         }
     }
 
-    public function test_home_course_card_only_for_teacher_and_admin(): void
+    public function test_home_course_card_for_guest_teacher_and_admin(): void
     {
-        $this->get('/')->assertOk()->assertDontSee('志願排課');
+        // 訪客也看得到入口（標示限老師），一般使用者登入後不顯示
+        $this->get('/')->assertOk()->assertSee('志願排課')->assertSee('限老師');
         $this->actingAs($this->makeUser('user', 'u@example.com'))->get('/')->assertDontSee('志願排課');
         $this->actingAs($this->makeUser('teacher', 't@example.com'))->get('/')->assertSee('志願排課');
         $this->actingAs($this->makeUser('admin', 'a@example.com'))->get('/')->assertSee('志願排課');

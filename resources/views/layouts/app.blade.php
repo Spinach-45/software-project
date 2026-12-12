@@ -34,6 +34,11 @@
     <nav class="main-nav">
         <div class="header-inner">
             <a href="{{ route('spaces.index') }}" @class(['active' => request()->routeIs('spaces.*')])>空間查詢</a>
+            @guest
+                {{-- 訪客也看得到入口，點了會先導到登入頁，登入後回到原本要去的頁面 --}}
+                <a href="{{ route('reservations.index') }}">預約借用</a>
+                <a href="{{ route('courses.index') }}" title="限老師使用，請先登入">排課<small class="nav-note">（限老師）</small></a>
+            @endguest
             @auth
                 <a href="{{ route('reservations.index') }}" @class(['active' => request()->routeIs('reservations.*')])>預約借用</a>
                 @if (auth()->user()->isTeacher() || auth()->user()->isAdmin())
