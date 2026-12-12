@@ -77,11 +77,11 @@ class GoogleAuthTest extends TestCase
 
         $this->googleCallback()->assertRedirect('/auth/google/register');
         $this->get('/auth/google/register')->assertOk()->assertSee('g@gmail.com');
-        $this->post('/auth/google/register', ['name' => 'Google 同學', 'role' => 'teacher'])
+        $this->post('/auth/google/register', ['name' => 'Google 同學', 'phone' => '0912-345-678', 'role' => 'teacher'])
             ->assertRedirect('/login');
 
         $this->assertDatabaseHas('users', [
-            'email' => 'g@gmail.com', 'google_id' => 'g-123', 'role' => 'teacher',
+            'email' => 'g@gmail.com', 'google_id' => 'g-123', 'role' => 'teacher', 'phone' => '0912-345-678',
             'status' => 'pending', 'password' => null,
         ]);
         $this->assertGuest();
@@ -93,10 +93,23 @@ class GoogleAuthTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_phone_is_required_and_must_look_like_a_number(): void
+    {
+        $session = ['google_profile' => ['google_id' => 'g-123', 'email' => 'g@gmail.com', 'name' => 'x']];
+
+        foreach (['', 'abc', '123', '09-1234-abcd'] as $phone) {
+            $this->withSession($session)
+                ->post('/auth/google/register', ['name' => 'x', 'role' => 'user', 'phone' => $phone])
+                ->assertSessionHasErrors('phone');
+        }
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_cannot_register_as_admin(): void
     {
         $this->withSession(['google_profile' => ['google_id' => 'g-123', 'email' => 'g@gmail.com', 'name' => 'x']])
-            ->post('/auth/google/register', ['name' => 'x', 'role' => 'admin'])
+            ->post('/auth/google/register', ['name' => 'x', 'phone' => '0912345678', 'role' => 'admin'])
             ->assertSessionHasErrors('role');
     }
 

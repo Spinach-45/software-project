@@ -8,6 +8,7 @@
         <h1>完成註冊</h1>
         <p class="muted">Google 帳號：{{ $profile['email'] }}</p>
         <label>姓名 <input type="text" name="name" value="{{ old('name', $profile['name']) }}" required autofocus></label>
+        <label>電話號碼 <input type="tel" name="phone" value="{{ old('phone') }}" required maxlength="30" autocomplete="tel" placeholder="例如：0912-345-678"></label>
         <label>身分
             <select name="role">
                 <option value="user" @selected(old('role') === 'user')>一般使用者（學生、職員）</option>

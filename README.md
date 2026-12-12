@@ -145,7 +145,7 @@ git switch feature/module1-space   # 換成自己的分支
 
 ## Google 註冊／登入
 
-註冊帳號只能透過 Google。第一次使用要先選身分（老師或一般使用者），管理員審核通過後才能登入。上面的測試帳號仍可用密碼登入。
+註冊帳號只能透過 Google。第一次使用要先填電話號碼、選身分（老師或一般使用者），管理員審核通過後才能登入。上面的測試帳號仍可用密碼登入。
 
 需要三個環境變數（在 Render 介面設定，不要寫進 repo）：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REDIRECT_URI`（`https://software-project-ylbe.onrender.com/auth/google/callback`）。
 

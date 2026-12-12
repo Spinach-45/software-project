@@ -92,7 +92,13 @@ class GoogleAuthController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            // 8 到 15 個數字，可含開頭的 +、空格、-、括號、#（分機）
+            'phone' => ['required', 'string', 'max:30', 'regex:/^(?=(?:\D*\d){8,15}\D*$)\+?[\d\- ()#]+$/'],
             'role' => ['required', Rule::in(['teacher', 'user'])], // 不能自己註冊成管理員
+        ], [
+            'phone.required' => '請填寫電話號碼。',
+            'phone.max' => '電話號碼太長了。',
+            'phone.regex' => '電話號碼格式不正確，例如 0912-345-678 或 049-2910960。',
         ]);
 
         $request->session()->forget('google_profile');
