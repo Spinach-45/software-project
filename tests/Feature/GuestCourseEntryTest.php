@@ -26,9 +26,27 @@ class GuestCourseEntryTest extends TestCase
 
     public function test_guest_is_sent_to_login_with_teacher_only_notice(): void
     {
-        $this->get('/courses')->assertRedirect('/login');
+        $this->get('/courses')->assertRedirect('/login?from=courses');
 
-        $this->get('/login')->assertOk()->assertSee('志願排課限老師');
+        $this->get('/login?from=courses')->assertOk()->assertSee('志願排課限老師');
+    }
+
+    public function test_plain_login_link_hides_notice_even_after_visiting_courses(): void
+    {
+        $this->makeUser('teacher', 't@example.com');
+
+        // 先被排課頁擋過，之後改點右上角「登入」：不顯示提示，登入後回首頁
+        $this->get('/courses')->assertRedirect('/login?from=courses');
+        $this->get('/login')->assertOk()->assertDontSee('志願排課限老師');
+        $this->post('/login', ['email' => 't@example.com', 'password' => 'password'])
+            ->assertRedirect(route('home'));
+    }
+
+    public function test_reservations_redirect_has_its_own_notice(): void
+    {
+        $this->get('/reservations')->assertRedirect('/login?from=reservations');
+        $this->get('/login?from=reservations')->assertOk()
+            ->assertSee('預約借用需要登入')->assertDontSee('志願排課限老師');
     }
 
     public function test_login_page_has_no_course_notice_by_default(): void
@@ -40,7 +58,8 @@ class GuestCourseEntryTest extends TestCase
     {
         $this->makeUser('teacher', 't@example.com');
 
-        $this->get('/courses')->assertRedirect('/login');
+        $this->get('/courses')->assertRedirect('/login?from=courses');
+        $this->get('/login?from=courses')->assertOk();
         $this->post('/login', ['email' => 't@example.com', 'password' => 'password'])
             ->assertRedirect(route('courses.index'));
     }
