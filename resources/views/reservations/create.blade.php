@@ -37,14 +37,14 @@
             <label>開始時間
                 <select name="start_time" required>
                     @foreach (array_slice($times, 0, -1) as $t)
-                        <option value="{{ $t }}" @selected(old('start_time', '10:00') === $t)>{{ $t }}</option>
+                        <option value="{{ $t }}" @selected(old('start_time', $selectedStart ?? '10:00') === $t)>{{ $t }}</option>
                     @endforeach
                 </select>
             </label>
             <label>結束時間
                 <select name="end_time" required>
                     @foreach (array_slice($times, 1) as $t)
-                        <option value="{{ $t }}" @selected(old('end_time', '12:00') === $t)>{{ $t }}</option>
+                        <option value="{{ $t }}" @selected(old('end_time', $selectedEnd ?? '12:00') === $t)>{{ $t }}</option>
                     @endforeach
                 </select>
             </label>

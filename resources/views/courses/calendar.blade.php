@@ -15,6 +15,7 @@
         .course-event { position: absolute; z-index: 1; box-sizing: border-box; padding: 5px 7px; overflow: auto; background: var(--primary-light); border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 4px; font-size: 12px; }
         .course-event[draggable="true"] { cursor: grab; }
         .course-event.dragging { opacity: .45; }
+        .drop-slot.week-free:hover::after { line-height: 58px; }
         .drop-slot.drag-over { background: var(--primary-light); z-index: 2; }
         .calendar-message { min-height: 24px; }
         .course-navigation { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
@@ -33,11 +34,24 @@
             <a class="navigation-button" href="{{ route('courses.index') }}">我的課程</a>
         @endif
     </nav>
-    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
-        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}">← 前一週</a>
+    <form method="GET" action="{{ route('courses.calendar') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px">
+        <input type="hidden" name="week" value="{{ $weekStart->toDateString() }}">
+        <label>教室
+            <select name="room_id" onchange="this.form.submit()">
+                <option value="">全部教室</option>
+                @foreach ($rooms as $r)
+                    <option value="{{ $r->id }}" @selected($room?->id === $r->id)>{{ $r->code }} {{ $r->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <noscript><button type="submit">查詢</button></noscript>
+        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->subWeek()->toDateString(), 'room_id' => $room?->id]) }}">← 前一週</a>
         <strong>{{ $weekStart->format('Y-m-d') }} ～ {{ $weekStart->copy()->addDays(6)->format('Y-m-d') }}</strong>
-        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->addWeek()->toDateString()]) }}">下一週 →</a>
-    </div>
+        <a href="{{ route('courses.calendar', ['week' => $weekStart->copy()->addWeek()->toDateString(), 'room_id' => $room?->id]) }}">下一週 →</a>
+    </form>
+    <p class="muted small" style="margin-top:0">
+        點週曆上的空白格子，就能直接新增那個時段的課程{{ $room ? '（教室會帶入 '.$room->code.'）' : '；先選教室，新增時也會一併帶入教室' }}。
+    </p>
     <div id="calendar-message" class="calendar-message" role="status" aria-live="polite"></div>
     <div class="calendar-scroll">
         <div class="course-calendar">
@@ -60,11 +74,23 @@
                     </div>
                     <div class="day-timeline" data-date="{{ $dayKey }}" data-start-minute="{{ $startMinute }}" data-end-minute="{{ $endMinute }}">
                         @foreach ($slots as $index => $slot)
-                            <div
-                                class="drop-slot"
-                                data-slot-index="{{ $index }}"
-                                style="top: {{ $index * 60 }}px;"
-                            ></div>
+                            @if ($free = $freeSlots[$dayKey][$index] ?? null)
+                                <a
+                                    class="drop-slot week-free"
+                                    data-slot-index="{{ $index }}"
+                                    style="top: {{ $index * 60 }}px;"
+                                    draggable="false"
+                                    href="{{ route('courses.create', array_filter(['room_id' => $room?->id, 'date' => $dayKey, 'start_time' => $free[0], 'end_time' => $free[1]])) }}"
+                                    title="點一下新增課程：{{ $room ? $room->code.' ' : '' }}{{ $day->format('m/d') }} {{ $free[0] }} 開始"
+                                    aria-label="新增課程：{{ $room ? $room->code.' ' : '' }}{{ $day->format('m/d') }} {{ $free[0] }} 開始"
+                                ></a>
+                            @else
+                                <div
+                                    class="drop-slot"
+                                    data-slot-index="{{ $index }}"
+                                    style="top: {{ $index * 60 }}px;"
+                                ></div>
+                            @endif
                         @endforeach
                         @foreach ($dayEvents as $event)
                             @php($course = $event['course'])
