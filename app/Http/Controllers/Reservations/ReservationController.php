@@ -159,6 +159,20 @@ class ReservationController extends Controller
         return view('reservations.create', compact('rooms', 'items', 'selectedRoom', 'selectedDate'));
     }
 
+    /** 預約表單用：選好的日期、時段裡，各設備還剩幾個（JSON：物品 id => 剩餘數量） */
+    public function itemsLeft(Request $request)
+    {
+        $data = Validator::make($request->query(), [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+        ])->validate();
+
+        return response()->json(
+            Reservation::itemsLeft($data['date'], $data['start_time'], $data['end_time'])
+        );
+    }
+
     public function store(Request $request, CollegeSchedule $college)
     {
         // 08:00–22:00，以 30 分鐘為單位

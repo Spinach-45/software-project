@@ -55,15 +55,19 @@
         </label>
 
         <fieldset>
-            <legend>借用物品（不需要就填 0）</legend>
+            <legend>借用設備（不需要就填 0）</legend>
+            <p class="muted small" style="margin: 0 0 8px;">設備是全院共用的，同一個時段所有教室借走的數量加起來不能超過總數。選好日期和時間後，會顯示這個時段還剩幾個。</p>
             <div class="item-grid">
-                @foreach ($items as $item)
+                @forelse ($items as $item)
                     <label class="inline">
                         <span>{{ $item->name }}</span>
-                        <input type="number" name="items[{{ $item->id }}]" value="{{ old('items.'.$item->id, 0) }}" min="0" max="{{ $item->quantity }}">
-                        <span class="muted">共 {{ $item->quantity }} 個</span>
+                        <input type="number" name="items[{{ $item->id }}]" value="{{ old('items.'.$item->id, 0) }}" min="0" max="{{ $item->quantity }}"
+                               data-item="{{ $item->id }}">
+                        <span class="muted" data-left="{{ $item->id }}" data-total="{{ $item->quantity }}">共 {{ $item->quantity }} 個</span>
                     </label>
-                @endforeach
+                @empty
+                    <span class="muted">目前沒有可借用的設備。</span>
+                @endforelse
             </div>
         </fieldset>
 
@@ -84,6 +88,37 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/zh-tw.js"></script>
     <script>
+        // 選好日期、時間後，向伺服器查詢這個時段各設備還剩幾個
+        (function () {
+            var form = document.querySelector('form.form');
+            var url = @json(route('reservations.items-left'));
+            var update = function () {
+                var date = form.elements.date.value, start = form.elements.start_time.value, end = form.elements.end_time.value;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !start || !end || end <= start) return;
+                fetch(url + '?' + new URLSearchParams({ date: date, start_time: start, end_time: end }), { headers: { Accept: 'application/json' } })
+                    .then(function (res) { return res.ok ? res.json() : null; })
+                    .then(function (left) {
+                        if (!left) return;
+                        form.querySelectorAll('[data-left]').forEach(function (el) {
+                            var id = el.dataset.left, n = left[id] !== undefined ? left[id] : 0;
+                            var input = form.querySelector('[data-item="' + id + '"]');
+                            input.max = n;
+                            input.disabled = n === 0;
+                            if (n === 0) input.value = 0;
+                            el.textContent = n === 0
+                                ? '這個時段已全部借出（共 ' + el.dataset.total + ' 個）'
+                                : '這個時段剩 ' + n + ' 個（共 ' + el.dataset.total + ' 個）';
+                            el.classList.toggle('item-out', n === 0);
+                        });
+                    })
+                    .catch(function () {});
+            };
+            ['date', 'start_time', 'end_time'].forEach(function (name) {
+                form.elements[name].addEventListener('change', update);
+            });
+            update();
+        })();
+
         if (window.flatpickr) {
             flatpickr('#reservation-date', {
                 locale: 'zh_tw',

@@ -108,21 +108,20 @@ class Reservation extends Model
         return $reservations->values()->concat($courses->values());
     }
 
-    /**
-     * 檢查物品數量：同時段已核准、已領用的數量加上這次申請，不能超過總數。
-     *
-     * @param  array<int, int>  $items  物品 id => 數量
-     * @return Collection<int, string> 不足的物品說明
-     */
-    public static function itemShortages(array $items, string $date, string $start, string $end, ?int $ignoreId = null): Collection
-    {
-        if ($items === []) {
-            return collect();
-        }
+    /** 正在佔用設備的預約狀態：待審核的也算，先送出的人先保留，避免同時段被超借 */
+    public const HOLDING_ITEMS = ['pending', 'approved', 'checked_out'];
 
+    /**
+     * 某個時段各設備還剩幾個：總數減掉同時段（任何教室）其他預約已借走的數量。
+     *
+     * @param  array<int, string>  $statuses  要算進「已借走」的預約狀態
+     * @return Collection<int, int> 物品 id => 剩餘數量（不會小於 0）
+     */
+    public static function itemsLeft(string $date, string $start, string $end, ?int $ignoreId = null, array $statuses = self::HOLDING_ITEMS): Collection
+    {
         $inUse = self::query()
             ->whereDate('date', $date)
-            ->whereIn('status', ['approved', 'checked_out'])
+            ->whereIn('status', $statuses)
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->with('items')
             ->get()
@@ -131,11 +130,36 @@ class Reservation extends Model
             ->groupBy('id')
             ->map(fn ($rows) => $rows->sum('pivot.quantity'));
 
-        return Item::whereIn('id', array_keys($items))->get()
-            ->map(function (Item $item) use ($items, $inUse) {
-                $left = $item->quantity - ($inUse[$item->id] ?? 0);
+        return Item::all()->mapWithKeys(fn (Item $item) => [
+            $item->id => max(0, $item->quantity - ($inUse[$item->id] ?? 0)),
+        ]);
+    }
 
-                return $items[$item->id] > $left ? "「{$item->name}」這個時段只剩 {$left} 個" : null;
+    /**
+     * 檢查設備數量：同時段其他預約已借走的數量加上這次申請，不能超過總數。
+     *
+     * @param  array<int, int>  $items  物品 id => 數量
+     * @param  array<int, string>  $statuses  要算進「已借走」的預約狀態
+     * @return Collection<int, string> 不足的設備說明
+     */
+    public static function itemShortages(array $items, string $date, string $start, string $end, ?int $ignoreId = null, array $statuses = self::HOLDING_ITEMS): Collection
+    {
+        if ($items === []) {
+            return collect();
+        }
+
+        $left = self::itemsLeft($date, $start, $end, $ignoreId, $statuses);
+
+        return Item::whereIn('id', array_keys($items))->get()
+            ->map(function (Item $item) use ($items, $left) {
+                $remain = $left[$item->id] ?? 0;
+                if ($items[$item->id] <= $remain) {
+                    return null;
+                }
+
+                return $remain === 0
+                    ? "「{$item->name}」這個時段已經全部借出（共 {$item->quantity} 個），不能再借。"
+                    : "「{$item->name}」這個時段只剩 {$remain} 個（共 {$item->quantity} 個）。";
             })
             ->filter()
             ->values();

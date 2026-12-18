@@ -50,10 +50,7 @@
                    value="{{ old('capacity', $room->capacity) }}">
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">設備（用「、」分隔）</label>
-            <textarea name="equipment" class="form-control" rows="2">{{ old('equipment', $room->equipment) }}</textarea>
-        </div>
+        @include('admin.rooms._equipment')
 
         <div class="mb-3">
             <label class="form-label">說明</label>

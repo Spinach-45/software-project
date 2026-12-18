@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Spaces\SpaceController;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,57 @@ class RoomController extends Controller
     // 顯示新增教室表單
     public function create()
     {
-        return view('admin.rooms.create');
+        return view('admin.rooms.create', [
+            'equipmentChoices' => Room::equipmentChoices(),
+            'mapFloors' => $this->mapFloors(),
+        ]);
+    }
+
+    /**
+     * 新增教室時的平面圖選擇器：各樓層的平面圖與圖上的房間方塊，
+     * 已經有教室資料的房間標成 taken（不能再選）。
+     */
+    private function mapFloors(): array
+    {
+        $taken = Room::pluck('code')
+            ->map(fn ($code) => SpaceController::planCode($code))
+            ->flip();
+
+        $floors = [];
+        foreach (config('floorplans.floors', []) as $key => $plan) {
+            $spots = [];
+            foreach ($plan['rooms'] ?? [] as $spot) {
+                $code = $spot['codes'][0];
+                $spots[] = [
+                    'code' => 'M' . $code,
+                    'label' => implode('・', $spot['codes']),
+                    'name' => $spot['name'] ?? '',
+                    'x' => $spot['x'], 'y' => $spot['y'], 'w' => $spot['w'], 'h' => $spot['h'],
+                    // 方塊中心點，存進 map_x、map_y
+                    'cx' => round($spot['x'] + $spot['w'] / 2, 2),
+                    'cy' => round($spot['y'] + $spot['h'] / 2, 2),
+                    'taken' => collect($spot['codes'])->contains(
+                        fn ($c) => $taken->has(SpaceController::planCode($c))
+                    ),
+                ];
+            }
+            $floors[$key] = [
+                'title' => $plan['title'],
+                'image' => $plan['image'],
+                'spots' => $spots,
+            ];
+        }
+
+        return $floors;
+    }
+
+    /** 設備欄位：只能從固定選項裡勾選 */
+    private function equipmentRules(array $choices): array
+    {
+        return [
+            'equipment' => ['nullable', 'array'],
+            'equipment.*' => ['string', Rule::in($choices)],
+        ];
     }
 
     // 新增教室 + 上傳 360 全景照片
@@ -38,7 +89,6 @@ class RoomController extends Controller
             'floor' => ['nullable', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'max:255'],
             'capacity' => ['nullable', 'integer', 'min:0'],
-            'equipment' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'map_x' => ['nullable', 'numeric', 'between:0,100'],
             'map_y' => ['nullable', 'numeric', 'between:0,100'],
@@ -49,7 +99,9 @@ class RoomController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:20480',
             ],
-        ]);
+        ] + $this->equipmentRules($choices = Room::equipmentChoices()));
+
+        $validated['equipment'] = Room::joinEquipment($validated['equipment'] ?? [], $choices);
 
         // 儲存照片
         if ($request->hasFile('panorama_image')) {
@@ -73,7 +125,10 @@ class RoomController extends Controller
     // 顯示編輯教室表單
     public function edit(Room $room)
     {
-        return view('admin.rooms.edit', compact('room'));
+        return view('admin.rooms.edit', [
+            'room' => $room,
+            'equipmentChoices' => Room::equipmentChoices($room),
+        ]);
     }
 
     // 更新教室資料 + 更換 360 全景照片
@@ -90,7 +145,6 @@ class RoomController extends Controller
             'floor' => ['nullable', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'max:255'],
             'capacity' => ['nullable', 'integer', 'min:0'],
-            'equipment' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'map_x' => ['nullable', 'numeric', 'between:0,100'],
             'map_y' => ['nullable', 'numeric', 'between:0,100'],
@@ -101,7 +155,9 @@ class RoomController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:20480',
             ],
-        ]);
+        ] + $this->equipmentRules($choices = Room::equipmentChoices($room)));
+
+        $validated['equipment'] = Room::joinEquipment($validated['equipment'] ?? [], $choices);
 
         // 更換照片時刪除舊照片
         if ($request->hasFile('panorama_image')) {
