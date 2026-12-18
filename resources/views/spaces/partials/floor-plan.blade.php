@@ -13,7 +13,7 @@
     <h3 style="margin: 8px 0 12px;">{{ $planFloor }} {{ $plan['title'] }}<small style="font-weight: 400; color: var(--muted);">　{{ $plan['subtitle'] }}</small></h3>
 
     {{-- --plan-full-width：只顯示圖片時，把整張圖放大到讓左邊的平面圖本體剛好填滿外框，右側圖例被裁掉 --}}
-    <div class="plan-viewer" id="plan-viewer" style="--plan-full-width: {{ round(10000 / config('floorplans.plan_width', 70), 2) }}%;">
+    <div class="plan-viewer" id="plan-viewer" style="--plan-full-width: {{ round(10000 / config('floorplans.plan_width', 70), 2) }}%;" data-plan-width="{{ config('floorplans.plan_width', 70) }}">
     <div class="plan-stage">
     {{-- 工具列：切換顯示方式、放大縮小、全螢幕（需要 JavaScript，所以預設隱藏，由下面的程式打開） --}}
     <div class="plan-toolbar" hidden>
@@ -115,19 +115,42 @@
                     btn.setAttribute('aria-pressed', btn.dataset.mode === mode ? 'true' : 'false');
                 });
                 store('localStorage', 'planMode', mode);
+                if (applyZoom) applyZoom(false);
             };
+            var applyZoom = null;
             toolbar.querySelectorAll('[data-mode]').forEach(function (btn) {
-                btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+                btn.addEventListener('click', function () {
+                    setMode(btn.dataset.mode);
+                    // 切換後把整張平面圖捲進畫面裡
+                    var stage = viewer.querySelector('.plan-stage');
+                    if (stage.getBoundingClientRect().bottom > window.innerHeight) stage.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                });
             });
             setMode(store('localStorage', 'planMode') === 'image' ? 'image' : 'full');
 
-            // 放大縮小：改變平面圖寬度，外框可以上下左右捲動；放大時盡量維持畫面中心不跑掉
+            // 100% 是「整張圖剛好塞進畫面」：依視窗可用的寬和高等比縮放，不需要捲動。
+            // 放大後外框才會出現捲軸，可以上下左右捲動或拖曳；放大時盡量維持畫面中心不跑掉
             var levels = [1, 1.5, 2, 2.5, 3, 4], level = 0;
             var zoomLabel = toolbar.querySelector('.plan-zoom-level');
-            var applyZoom = function (keepCenter) {
+            var planWidth = Number(viewer.dataset.planWidth) || 70;
+            var fitWidth = function () {
+                var ratio = 3840 / 2160 * (viewer.classList.contains('image-only') ? planWidth / 100 : 1);
+                var availH;
+                if (viewer.classList.contains('fullscreen')) {
+                    scroller.style.maxHeight = '';
+                    availH = scroller.getBoundingClientRect().height - 2;
+                } else {
+                    // 視窗高度扣掉工具列與上下留白，外框最高就這麼高
+                    availH = Math.max(240, window.innerHeight - toolbar.offsetHeight - 40);
+                    scroller.style.maxHeight = availH + 2 + 'px';
+                }
+                var availW = scroller.getBoundingClientRect().width - 2;
+                return Math.max(200, Math.floor(Math.min(availW, availH * ratio)));
+            };
+            applyZoom = function (keepCenter) {
                 var cx = (scroller.scrollLeft + scroller.clientWidth / 2) / (map.offsetWidth || 1);
                 var cy = (scroller.scrollTop + scroller.clientHeight / 2) / (map.offsetHeight || 1);
-                map.style.width = (levels[level] * 100) + '%';
+                map.style.width = Math.floor(fitWidth() * levels[level]) + 'px';
                 zoomLabel.textContent = Math.round(levels[level] * 100) + '%';
                 if (keepCenter) {
                     scroller.scrollLeft = cx * map.offsetWidth - scroller.clientWidth / 2;
@@ -143,7 +166,13 @@
                 });
             });
             var savedZoom = Number(store('sessionStorage', 'planZoom'));
-            if (savedZoom > 0 && savedZoom < levels.length) { level = savedZoom; applyZoom(false); }
+            if (savedZoom > 0 && savedZoom < levels.length) level = savedZoom;
+            applyZoom(false);
+            var resizeTimer;
+            window.addEventListener('resize', function () {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function () { applyZoom(true); }, 100);
+            });
 
             // 放大後可以用滑鼠拖曳平面圖移動（點房間仍然有效）
             var drag = null;
@@ -176,6 +205,7 @@
                 document.body.classList.toggle('plan-full-open', on);
                 fullBtn.textContent = on ? '離開全螢幕' : '全螢幕';
                 fullBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                applyZoom(false);
             };
             fullBtn.addEventListener('click', function () { setFull(!viewer.classList.contains('fullscreen')); });
             document.addEventListener('keydown', function (e) {
