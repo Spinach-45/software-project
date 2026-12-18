@@ -47,7 +47,7 @@ class ReservationReviewController extends Controller
             $collegeUnknown = $collegeConflicts === null;
             $problems = Reservation::roomConflicts($reservation->room_id, ...$args)
                 ->concat($collegeConflicts ?? [])
-                ->concat(Reservation::itemShortages($items, ...$args));
+                ->concat(Reservation::itemShortages($items, ...$args, statuses: ['approved', 'checked_out']));
 
             if ($problems->isNotEmpty()) {
                 throw ValidationException::withMessages(['decision' => $problems->prepend('無法核准：')->join(' ')]);

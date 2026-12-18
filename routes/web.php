@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CourseAdminController;
+use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\ReservationReviewController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\UserController;
@@ -61,6 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservations/week', [ReservationController::class, 'week'])->name('reservations.week');
     Route::get('/reservations/create', [ReservationController::class, 'create'])->name('reservations.create');
     Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+    Route::get('/reservations/items-left', [ReservationController::class, 'itemsLeft'])->name('reservations.items-left');
     Route::patch('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
 
     /*
@@ -83,6 +85,9 @@ Route::middleware('auth')->group(function () {
 
         // 模組一：教室資料管理
         Route::resource('rooms', RoomController::class)->except('show');
+
+        // 模組二：可借用設備與總數量
+        Route::resource('items', ItemController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // 模組二：預約審核、借出、歸還
         Route::get('/reservations', [ReservationReviewController::class, 'index'])->name('reservations.index');

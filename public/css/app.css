@@ -168,15 +168,27 @@ button.danger:hover { background: #991b1b; border-color: #991b1b; }
 /* 管理員教室表單：設備勾選、平面圖選教室 */
 .equipment-options { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
 .equipment-options label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
-.room-picker-floors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.room-picker-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.room-picker-floors, .room-picker-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.room-picker-zoom button { min-width: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: #fff; cursor: pointer; }
+.room-picker-zoom button:hover { border-color: var(--primary); color: var(--primary); background: #fff; }
+.room-picker-zoom-level { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.room-picker.fullscreen .room-picker-stage { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; padding: 12px 16px; background: #fff; }
+.room-picker.fullscreen .room-picker-map:not([hidden]) { flex: 1; overflow: auto; max-height: none; }
+body.room-picker-open { overflow: hidden; }
 .room-picker-floors button { min-width: 52px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; font-weight: 600; color: var(--text); background: #fff; cursor: pointer; }
 .room-picker-floors button:hover { border-color: var(--primary); color: var(--primary); }
 .room-picker-floors button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-.room-picker-map { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
-.room-picker-inner { position: relative; min-width: 760px; }
+.room-picker-map { overflow: auto; max-height: 80vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.room-picker-inner { position: relative; width: 100%; min-width: 760px; }
 .room-picker-inner img { display: block; width: 100%; height: auto; }
 .room-picker-spot { position: absolute; padding: 0; border: 2px solid transparent; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 2px rgba(20, 94, 157, .45); cursor: pointer; }
 .room-picker-spot:hover, .room-picker-spot:focus { border-color: var(--primary); background: rgba(42, 138, 220, .18); outline: none; }
 .room-picker-spot.selected { border-color: #c2410c; background: rgba(234, 88, 12, .3); box-shadow: 0 0 0 3px rgba(234, 88, 12, .35); }
 .room-picker-spot.taken { background: rgba(120, 120, 120, .35); box-shadow: none; cursor: not-allowed; }
 .room-picker-hint { margin: 8px 0 0; color: var(--muted); }
+
+/* 管理員：設備數量 */
+.item-add input[type="number"] { width: 90px; }
+.actions .inline-form { display: inline-flex; margin: 0 4px 0 0; }
+.item-out { color: #b91c1c !important; }

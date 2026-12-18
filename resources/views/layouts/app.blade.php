@@ -52,6 +52,7 @@
                         <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>帳號</a>
                         <a href="{{ route('admin.rooms.index') }}" @class(['active' => request()->routeIs('admin.rooms.*')])>教室</a>
                         <a href="{{ route('admin.reservations.index') }}" @class(['active' => request()->routeIs('admin.reservations.*')])>預約</a>
+                        <a href="{{ route('admin.items.index') }}" @class(['active' => request()->routeIs('admin.items.*')])>設備</a>
                         <a href="{{ route('admin.courses.index') }}" @class(['active' => request()->routeIs('admin.courses.*')])>課程</a>
                     </span>
                 @endif

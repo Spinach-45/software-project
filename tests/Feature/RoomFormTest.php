@@ -80,7 +80,9 @@ class RoomFormTest extends TestCase
         $response = $this->actingAs($this->admin)->get('/admin/rooms/create')->assertOk()
             ->assertSee('從平面圖選擇教室')
             ->assertSee('images/floorplans/1f.webp', false)
-            ->assertSee('name="map_x"', false);
+            ->assertSee('name="map_x"', false)
+            ->assertSee('aria-label="放大平面圖"', false)
+            ->assertSee('全螢幕');
 
         $html = $response->getContent();
         // 115 已經有資料：方塊是灰的、不能點
