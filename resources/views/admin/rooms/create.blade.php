@@ -13,6 +13,8 @@
 
         @csrf
 
+        @include('admin.rooms._map-picker')
+
         <div class="mb-3">
             <label class="form-label">教室編號</label>
             <input type="text" name="code" class="form-control"
@@ -49,10 +51,7 @@
                    value="{{ old('capacity') }}" min="0">
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">設備（用「、」分隔）</label>
-            <textarea name="equipment" class="form-control" rows="2">{{ old('equipment') }}</textarea>
-        </div>
+        @include('admin.rooms._equipment')
 
         <div class="mb-3">
             <label class="form-label">說明</label>

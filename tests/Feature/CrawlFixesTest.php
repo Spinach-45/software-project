@@ -33,7 +33,7 @@ class CrawlFixesTest extends TestCase
     {
         $this->actingAs($this->admin)->get("/admin/rooms/{$this->room->id}/edit")->assertOk()
             ->assertSee('name="is_reservable" value="1" checked', false)
-            ->assertSee('name="equipment"', false)
+            ->assertSee('name="equipment[]"', false)
             ->assertSee('name="description"', false);
         $this->get('/admin/rooms/create')->assertOk()->assertSee('name="is_reservable" value="1" checked', false);
     }

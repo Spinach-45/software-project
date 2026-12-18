@@ -19,6 +19,36 @@ class Room extends Model
     /** 沒有自己的 360 全景時，先放這張示意圖 */
     public const PLACEHOLDER_PANORAMA = 'images/panoramas/201panorama.webp';
 
+    /**
+     * 教室設備的固定選項：管理員新增／編輯教室時只能從這裡勾選，不能自由輸入。
+     * 項目取自 config/room_equipment.php 目前用到的所有設備；要加新設備就改這裡。
+     */
+    public const EQUIPMENT_OPTIONS = [
+        '投影機', '投影螢幕', '布幕', '白板', '移動式白板',
+        '智慧講桌', '資訊講桌', '有線麥克風', '無線麥克風', '擴大機',
+        '無線網路', '冷氣', '冷氣與電扇', '咖啡機', '冰箱', '沙發',
+    ];
+
+    /**
+     * 表單上可勾選的設備：固定選項，加上這間教室原本就有、但不在固定選項裡的舊資料
+     * （保留下來，避免編輯時被悄悄刪掉）。
+     */
+    public static function equipmentChoices(?self $room = null): array
+    {
+        return array_values(array_unique(array_merge(
+            self::EQUIPMENT_OPTIONS,
+            $room ? $room->equipmentList() : [],
+        )));
+    }
+
+    /** 把勾選的設備依選項順序排好，存成以「、」分隔的字串（沒勾就是 null） */
+    public static function joinEquipment(array $selected, array $choices): ?string
+    {
+        $ordered = array_values(array_intersect($choices, $selected));
+
+        return $ordered ? implode('、', $ordered) : null;
+    }
+
     /** 設備欄位拆成一項一項（用「、」或逗號分隔） */
     public function equipmentList(): array
     {
