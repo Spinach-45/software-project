@@ -12,8 +12,23 @@
 
     /* 平面圖比內容區寬，左右撐開到視窗寬度（最多 1500px），字比較看得清楚 */
     .plan-wide { position: relative; left: 50%; width: min(1500px, calc(100vw - 48px)); transform: translateX(-50%); }
-    .plan-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
-    .plan-map { position: relative; min-width: 760px; }
+    .plan-scroll { overflow: auto; max-height: 85vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .plan-map { position: relative; width: 100%; }
+    .plan-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .plan-tools button { min-width: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; color: var(--text); background: #fff; cursor: pointer; }
+    .plan-tools button:hover { border-color: var(--primary); color: var(--primary); background: #fff; }
+    .plan-tools button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .plan-tools .sep { width: 1px; height: 24px; margin: 0 4px; background: var(--border); }
+    .plan-zoom-level { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .plan-clip { position: relative; width: 100%; min-width: 760px; overflow: hidden; }
+    .plan-clip .plan-map { min-width: 0; }
+    .plan-viewer.image-only .plan-map { width: var(--plan-full-width); }
+    .plan-viewer.image-only .plan-info { display: none; }
+    .plan-viewer.fullscreen .plan-stage { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; padding: 12px 16px; background: #fff; }
+    .plan-viewer.fullscreen .plan-wide { left: 0; width: 100%; transform: none; }
+    .plan-viewer.fullscreen .plan-scroll { flex: 1; max-height: none; }
+    body.plan-full-open { overflow: hidden; }
     .plan-map img { display: block; width: 100%; height: auto; }
     .plan-spot { position: absolute; border-radius: 4px; }
     a.plan-spot { border: 2px solid transparent; box-shadow: inset 0 0 0 2px rgba(20, 94, 157, .45); }

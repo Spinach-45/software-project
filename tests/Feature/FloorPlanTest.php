@@ -30,6 +30,18 @@ class FloorPlanTest extends TestCase
             ->assertSee('title="115 一般教室（點擊查看教室資訊）"', false);
     }
 
+    public function test_floor_plan_has_zoom_and_display_mode_controls(): void
+    {
+        $this->get('/spaces?floor=1F')
+            ->assertOk()
+            ->assertSee('data-zoom="1"', false)
+            ->assertSee('全螢幕')
+            ->assertSee('data-mode="image"', false)
+            ->assertSee('只顯示圖片')
+            ->assertSee('圖例＋空間一覽')
+            ->assertSee('<div class="plan-info">', false);
+    }
+
     public function test_room_without_data_is_not_clickable(): void
     {
         $this->get('/spaces?floor=1F')

@@ -12,7 +12,27 @@
 
     <h3 style="margin: 8px 0 12px;">{{ $planFloor }} {{ $plan['title'] }}<small style="font-weight: 400; color: var(--muted);">　{{ $plan['subtitle'] }}</small></h3>
 
+    {{-- --plan-full-width：只顯示圖片時，把整張圖放大到讓左邊的平面圖本體剛好填滿外框，右側圖例被裁掉 --}}
+    <div class="plan-viewer" id="plan-viewer" style="--plan-full-width: {{ round(10000 / config('floorplans.plan_width', 70), 2) }}%;">
+    <div class="plan-stage">
+    {{-- 工具列：切換顯示方式、放大縮小、全螢幕（需要 JavaScript，所以預設隱藏，由下面的程式打開） --}}
+    <div class="plan-toolbar" hidden>
+        <div class="plan-tools" role="group" aria-label="顯示方式">
+            <button type="button" data-mode="full" aria-pressed="true" title="顯示整張圖（含右側圖例與本層空間一覽），以及下方的教室清單">圖例＋空間一覽</button>
+            <button type="button" data-mode="image" aria-pressed="false" title="只顯示平面圖本體，圖例和空間一覽隱藏，平面圖會更大">只顯示圖片</button>
+        </div>
+        <div class="plan-tools" role="group" aria-label="縮放">
+            <button type="button" data-zoom="-1" title="縮小" aria-label="縮小平面圖">－</button>
+            <span class="plan-zoom-level" aria-live="polite">100%</span>
+            <button type="button" data-zoom="1" title="放大" aria-label="放大平面圖">＋</button>
+            <button type="button" data-zoom="0" title="回到原始大小">原始大小</button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" class="plan-full" title="全螢幕檢視（按 Esc 離開）">全螢幕</button>
+        </div>
+    </div>
+
     <div class="plan-wide plan-scroll">
+        <div class="plan-clip">
         <div class="plan-map">
             <img src="{{ asset($plan['image']) }}" alt="管理學院大樓 {{ $planFloor }} 平面圖" width="3840" height="2160">
 
@@ -37,8 +57,12 @@
             @endforeach
 
         </div>
+        </div>
+    </div>
     </div>
 
+    {{-- 圖例＋空間一覽：選「只顯示圖片」時整塊隱藏 --}}
+    <div class="plan-info">
     <p class="plan-hint" id="plan-hint">點圖上有藍框的房間，就能查看教室詳細資訊。</p>
     <div class="plan-legend">
         <span><i class="ok"></i>可點擊（有教室資料）</span>
@@ -59,6 +83,8 @@
     @else
         <p class="plan-hint">這一層目前還沒有可查詢的教室資料。</p>
     @endif
+    </div>
+    </div>
 
     <script>
         (function () {
@@ -71,6 +97,98 @@
                 el.addEventListener('click', show);
                 el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
             });
+
+            // 以下是顯示方式、放大縮小、全螢幕；設定記在瀏覽器裡，換樓層後仍維持
+            var viewer = document.getElementById('plan-viewer');
+            var toolbar = viewer.querySelector('.plan-toolbar');
+            var scroller = viewer.querySelector('.plan-scroll');
+            var map = viewer.querySelector('.plan-clip');
+            var store = function (area, key, value) {
+                try { if (value === undefined) return window[area].getItem(key); window[area].setItem(key, value); } catch (e) { return null; }
+            };
+            toolbar.hidden = false;
+
+            // 顯示方式：圖例＋空間一覽（full）或只顯示圖片（image）
+            var setMode = function (mode) {
+                viewer.classList.toggle('image-only', mode === 'image');
+                toolbar.querySelectorAll('[data-mode]').forEach(function (btn) {
+                    btn.setAttribute('aria-pressed', btn.dataset.mode === mode ? 'true' : 'false');
+                });
+                store('localStorage', 'planMode', mode);
+            };
+            toolbar.querySelectorAll('[data-mode]').forEach(function (btn) {
+                btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+            });
+            setMode(store('localStorage', 'planMode') === 'image' ? 'image' : 'full');
+
+            // 放大縮小：改變平面圖寬度，外框可以上下左右捲動；放大時盡量維持畫面中心不跑掉
+            var levels = [1, 1.5, 2, 2.5, 3, 4], level = 0;
+            var zoomLabel = toolbar.querySelector('.plan-zoom-level');
+            var applyZoom = function (keepCenter) {
+                var cx = (scroller.scrollLeft + scroller.clientWidth / 2) / (map.offsetWidth || 1);
+                var cy = (scroller.scrollTop + scroller.clientHeight / 2) / (map.offsetHeight || 1);
+                map.style.width = (levels[level] * 100) + '%';
+                zoomLabel.textContent = Math.round(levels[level] * 100) + '%';
+                if (keepCenter) {
+                    scroller.scrollLeft = cx * map.offsetWidth - scroller.clientWidth / 2;
+                    scroller.scrollTop = cy * map.offsetHeight - scroller.clientHeight / 2;
+                }
+                store('sessionStorage', 'planZoom', String(level));
+            };
+            toolbar.querySelectorAll('[data-zoom]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var step = Number(btn.dataset.zoom);
+                    level = step === 0 ? 0 : Math.min(levels.length - 1, Math.max(0, level + step));
+                    applyZoom(step !== 0);
+                });
+            });
+            var savedZoom = Number(store('sessionStorage', 'planZoom'));
+            if (savedZoom > 0 && savedZoom < levels.length) { level = savedZoom; applyZoom(false); }
+
+            // 放大後可以用滑鼠拖曳平面圖移動（點房間仍然有效）
+            var drag = null;
+            scroller.addEventListener('mousedown', function (e) {
+                if (e.button !== 0 || level === 0) return;
+                drag = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop, moved: false };
+                e.preventDefault();
+            });
+            window.addEventListener('mousemove', function (e) {
+                if (!drag) return;
+                var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+                if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+                scroller.scrollLeft = drag.left - dx;
+                scroller.scrollTop = drag.top - dy;
+            });
+            window.addEventListener('mouseup', function () {
+                if (drag && drag.moved) {
+                    // 拖曳結束時不要觸發點房間
+                    var block = function (e) { e.preventDefault(); e.stopPropagation(); };
+                    scroller.addEventListener('click', block, { capture: true, once: true });
+                    setTimeout(function () { scroller.removeEventListener('click', block, { capture: true }); }, 0);
+                }
+                drag = null;
+            });
+
+            // 全螢幕檢視：平面圖鋪滿整個視窗，按 Esc 或再按一次離開
+            var fullBtn = toolbar.querySelector('.plan-full');
+            var setFull = function (on) {
+                viewer.classList.toggle('fullscreen', on);
+                document.body.classList.toggle('plan-full-open', on);
+                fullBtn.textContent = on ? '離開全螢幕' : '全螢幕';
+                fullBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            };
+            fullBtn.addEventListener('click', function () { setFull(!viewer.classList.contains('fullscreen')); });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && viewer.classList.contains('fullscreen')) setFull(false);
+            });
+            // 全螢幕時點圖上的樓層按鈕換樓層，換過去後維持全螢幕
+            viewer.querySelectorAll('.plan-floor-link').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (viewer.classList.contains('fullscreen')) store('sessionStorage', 'planFull', '1');
+                });
+            });
+            if (store('sessionStorage', 'planFull') === '1') setFull(true);
+            store('sessionStorage', 'planFull', '0');
         })();
     </script>
 @endif
