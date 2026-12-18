@@ -87,9 +87,44 @@ class ReservationController extends Controller
             }
         }
 
+        $freeSlots = $room ? $this->freeSlots($days, $events) : [];
         $events = $this->sideBySide($events);
 
-        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events', 'collegeFailed'));
+        return view('reservations.week', compact('rooms', 'room', 'monday', 'days', 'events', 'collegeFailed', 'freeSlots'));
+    }
+
+    /**
+     * 週表上可以直接點來預約的空白格子：[第幾天][第幾格] => [開始時間, 預設結束時間]。
+     * 已過去的時段、被預約／課程／管院課表佔用的格子都不算。
+     * 預設借一小時；下一格已被佔用或到了關門時間，就只借 30 分鐘。
+     */
+    private function freeSlots(Collection $days, Collection $events): array
+    {
+        $slots = (Reservation::CLOSE_HOUR - Reservation::OPEN_HOUR) * 2;
+        $busy = [];
+        foreach ($events as $e) {
+            for ($s = $e['from']; $s < $e['to']; $s++) {
+                $busy[$e['day']][$s] = true;
+            }
+        }
+
+        $time = fn (int $slot) => sprintf('%02d:%02d', Reservation::OPEN_HOUR + intdiv($slot, 2), $slot % 2 * 30);
+        $now = now();
+        $free = [];
+        foreach ($days as $d => $day) {
+            if ($day->lt($now->copy()->startOfDay())) {
+                continue;
+            }
+            for ($s = 0; $s < $slots; $s++) {
+                if (isset($busy[$d][$s]) || ($day->isToday() && $time($s) < $now->format('H:i'))) {
+                    continue;
+                }
+                $length = ($s + 1 < $slots && ! isset($busy[$d][$s + 1])) ? 2 : 1;
+                $free[$d][$s] = [$time($s), $time($s + $length)];
+            }
+        }
+
+        return $free;
     }
 
     /**
@@ -155,8 +190,17 @@ class ReservationController extends Controller
         $items = Item::orderBy('name')->get();
         $selectedRoom = $request->integer('room_id') ?: null;
         $selectedDate = $request->query('date');
+        // 從週借用表點空白格子進來時，會帶上開始、結束時間
+        $selectedStart = $this->halfHour($request->query('start_time'));
+        $selectedEnd = $this->halfHour($request->query('end_time'));
 
-        return view('reservations.create', compact('rooms', 'items', 'selectedRoom', 'selectedDate'));
+        return view('reservations.create', compact('rooms', 'items', 'selectedRoom', 'selectedDate', 'selectedStart', 'selectedEnd'));
+    }
+
+    /** 網址帶進來的時間只接受 08:00–22:00 之間、以 30 分鐘為單位的 HH:MM，其他一律忽略 */
+    private function halfHour(mixed $time): ?string
+    {
+        return is_string($time) && preg_match('/^((0[89]|1\d|2[01]):(00|30)|22:00)$/', $time) ? $time : null;
     }
 
     /** 預約表單用：選好的日期、時段裡，各設備還剩幾個（JSON：物品 id => 剩餘數量） */

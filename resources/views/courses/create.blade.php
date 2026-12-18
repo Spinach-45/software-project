@@ -36,25 +36,25 @@
             <select name="room_id">
                 <option value="">未指定</option>
                 @foreach ($rooms as $room)
-                    <option value="{{ $room->id }}" @selected((string) old('room_id') === (string) $room->id)>
+                    <option value="{{ $room->id }}" @selected((string) old('room_id', $prefill['room_id'] ?? null) === (string) $room->id)>
                         {{ $room->code }} - {{ $room->name }}
                     </option>
                 @endforeach
             </select>
         </label>
 
-        <label>日期<input type="date" name="date" value="{{ old('date') }}" required></label>
+        <label>日期<input type="date" name="date" value="{{ old('date', $prefill['date'] ?? null) }}" required></label>
         <label>開始時間
             <select name="start_time" required>
                 @foreach (array_slice($timeOptions, 0, -1) as $time)
-                    <option value="{{ $time }}" @selected(old('start_time', '08:00') === $time)>{{ $time }}</option>
+                    <option value="{{ $time }}" @selected(old('start_time', $prefill['start_time'] ?? '08:00') === $time)>{{ $time }}</option>
                 @endforeach
             </select>
         </label>
         <label>結束時間
             <select name="end_time" required>
                 @foreach (array_slice($timeOptions, 1) as $time)
-                    <option value="{{ $time }}" @selected(old('end_time', '08:30') === $time)>{{ $time }}</option>
+                    <option value="{{ $time }}" @selected(old('end_time', $prefill['end_time'] ?? '08:30') === $time)>{{ $time }}</option>
                 @endforeach
             </select>
         </label>

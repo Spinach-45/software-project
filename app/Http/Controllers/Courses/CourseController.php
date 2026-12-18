@@ -43,7 +43,11 @@ class CourseController extends Controller
     {
         $validated = $request->validate([
             'week' => ['nullable', 'date_format:Y-m-d'],
+            'room_id' => ['nullable', 'integer'],
         ]);
+        $rooms = Room::orderBy('code')->get();
+        // 選了教室就只看這間教室的課，點空白格子新增時也會帶入這間教室
+        $room = $rooms->firstWhere('id', (int) ($validated['room_id'] ?? 0));
         $weekStart = Carbon::parse($validated['week'] ?? now()->toDateString())->startOfWeek();
         $weekEnd = $weekStart->copy()->endOfWeek();
         $days = collect(range(0, 6))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
@@ -51,6 +55,7 @@ class CourseController extends Controller
             // 用 whereDate：SQLite 會把日期存成「Y-m-d 00:00:00」，whereBetween 會漏掉週日
             ->whereDate('date', '>=', $weekStart->toDateString())
             ->whereDate('date', '<=', $weekEnd->toDateString())
+            ->when($room, fn ($query, Room $room) => $query->where('room_id', $room->id))
             ->orderBy('start_time')
             ->get();
 
@@ -125,9 +130,13 @@ class CourseController extends Controller
         }
 
         $isAdmin = $request->user()->isAdmin();
+        $freeSlots = $this->freeSlots($days, $slots, $coursesByDay, $room !== null);
 
         return view('courses.calendar', compact(
             'courses',
+            'rooms',
+            'room',
+            'freeSlots',
             'coursesByDay',
             'days',
             'isAdmin',
@@ -137,6 +146,45 @@ class CourseController extends Controller
             'slots',
             'weekStart',
         ));
+    }
+
+    /**
+     * 週日曆上可以直接點來新增課程的格子：[日期][第幾格] => [開始時間, 預設結束時間]。
+     * 已過去的時段不能點；選了教室時，這間教室已有課的格子也不能點。
+     * 預設排一小時；下一格已被佔用或到了 22:00，就只排 30 分鐘。
+     */
+    private function freeSlots($days, array $slots, array $coursesByDay, bool $oneRoom): array
+    {
+        $now = now();
+        $free = [];
+        foreach ($days as $day) {
+            $key = $day->toDateString();
+            if ($key < $now->toDateString()) {
+                continue;
+            }
+            $busy = function (int $index) use ($oneRoom, $coursesByDay, $key, $slots) {
+                if (! $oneRoom) {
+                    return false;
+                }
+                $start = $this->timeToMinutes($slots[$index]['start']);
+                foreach ($coursesByDay[$key] ?? [] as $event) {
+                    if ($event['start'] < $start + 30 && $start < $event['end']) {
+                        return true;
+                    }
+                }
+
+                return false;
+            };
+            foreach ($slots as $index => $slot) {
+                if ($busy($index) || ($key === $now->toDateString() && $slot['start'] < $now->format('H:i'))) {
+                    continue;
+                }
+                $end = isset($slots[$index + 1]) && ! $busy($index + 1) ? $slots[$index + 1]['end'] : $slot['end'];
+                $free[$key][$index] = [$slot['start'], $end];
+            }
+        }
+
+        return $free;
     }
 
     /**
@@ -216,9 +264,31 @@ class CourseController extends Controller
         $teachers = $request->user()->isAdmin()
             ? $this->availableTeachers()
             : collect();
+        // 從排課週日曆點空白格子進來時，會帶上教室、日期和時段（格式不對的就忽略）
+        $prefill = array_filter([
+            'room_id' => $rooms->contains('id', $request->integer('room_id')) ? (string) $request->integer('room_id') : null,
+            'date' => $this->validDate($request->query('date')),
+            'start_time' => $this->halfHour($request->query('start_time')),
+            'end_time' => $this->halfHour($request->query('end_time')),
+        ]);
         $course = new Course;
 
-        return view('courses.create', compact('course', 'rooms', 'teachers'));
+        return view('courses.create', compact('course', 'rooms', 'teachers', 'prefill'));
+    }
+
+    private function validDate(mixed $date): ?string
+    {
+        if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return null;
+        }
+        [$y, $m, $d] = array_map('intval', explode('-', $date));
+
+        return checkdate($m, $d, $y) ? $date : null;
+    }
+
+    private function halfHour(mixed $time): ?string
+    {
+        return is_string($time) && preg_match('/^((0[89]|1\d|2[01]):(00|30)|22:00)$/', $time) ? $time : null;
     }
 
     public function store(Request $request)
