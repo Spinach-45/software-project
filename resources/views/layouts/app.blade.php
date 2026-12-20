@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', '首頁') | {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/im-ncnu-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {{-- 網址加上檔案修改時間當版本號：CSS 一改，瀏覽器就會重新下載，不會卡在舊的快取 --}}
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) ?: '1' }}">
     @stack('head')
 </head>
 <body>
