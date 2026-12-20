@@ -34,6 +34,7 @@
             <span class="status course">課程</span>
             <span class="status college">管院課表</span>
         </p>
+        <p class="muted small">點週表上的空白格子，就能直接預約這間教室的那個時段（預設一小時，進表單後可再調整）。</p>
 
         @if ($collegeFailed)
             <div class="alert todo">管院課表暫時讀不到，以下只顯示本網站的預約與排課。</div>
@@ -60,7 +61,14 @@
                     @if ($s % 2 === 0){{ sprintf('%02d:00', \App\Models\Reservation::OPEN_HOUR + $s / 2) }}@endif
                 </div>
                 @for ($d = 0; $d < 7; $d++)
-                    <div class="week-cell {{ $s % 2 ? 'half' : '' }}" style="grid-row: {{ $s + 2 }}; grid-column: {{ $d + 2 }};"></div>
+                    @if ($free = $freeSlots[$d][$s] ?? null)
+                        <a class="week-cell week-free {{ $s % 2 ? 'half' : '' }}" style="grid-row: {{ $s + 2 }}; grid-column: {{ $d + 2 }};"
+                           href="{{ route('reservations.create', ['room_id' => $room->id, 'date' => $days[$d]->toDateString(), 'start_time' => $free[0], 'end_time' => $free[1]]) }}"
+                           title="點一下預約 {{ $room->code }} {{ $days[$d]->format('m/d') }} {{ $free[0] }} 開始的時段"
+                           aria-label="預約 {{ $room->code }} {{ $days[$d]->format('m/d') }} {{ $free[0] }} 開始的時段"></a>
+                    @else
+                        <div class="week-cell {{ $s % 2 ? 'half' : '' }}" style="grid-row: {{ $s + 2 }}; grid-column: {{ $d + 2 }};"></div>
+                    @endif
                 @endfor
             @endfor
 

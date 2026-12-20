@@ -121,6 +121,10 @@ a.button:hover { background: var(--primary-dark); color: #fff; text-decoration: 
 .week-time { grid-column: 1; font-size: 12px; color: #7b8794; padding: 0 6px; border-top: 1px solid #e4e7eb; }
 .week-cell { border-top: 1px solid #e4e7eb; border-left: 1px solid #f0f2f5; }
 .week-cell.half { border-top-style: dotted; }
+/* 週借用表、排課週日曆：可以點的空白格子 */
+a.week-free { display: block; cursor: pointer; text-decoration: none; }
+a.week-free:hover, a.week-free:focus-visible { background: var(--primary-light); outline: none; }
+a.week-free:hover::after, a.week-free:focus-visible::after { content: '＋'; display: block; text-align: center; font-size: 13px; line-height: 20px; color: var(--primary); }
 .week-event { box-sizing: border-box; min-width: 0; justify-self: start; margin: 1px 0; border-radius: 4px; font-size: 12px; line-height: 1.3; padding: 2px 6px; overflow: hidden; white-space: normal; z-index: 1; }
 .week-event.status-pending { border: 1px dashed #e0b400; }
 .status.course { background: #fde2cf; color: #8a3b00; }
