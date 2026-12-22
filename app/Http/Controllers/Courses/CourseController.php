@@ -198,12 +198,15 @@ class CourseController extends Controller
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'date' => ['required', 'date_format:Y-m-d'],
             'course' => ['nullable', 'integer'],
+            'teacher' => ['nullable', 'integer'],
         ]);
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
         }
         $data = $validator->validated();
         $room = Room::findOrFail($data['room_id']);
+        // 這門課要排給誰：老師就是自己，管理員則是表單上指派的老師
+        $applicantId = $request->user()->isAdmin() ? (int) ($data['teacher'] ?? 0) : $request->user()->id;
         $events = [];
 
         $collegeEvents = $college->forDate(Carbon::parse($data['date']));
@@ -229,9 +232,11 @@ class CourseController extends Controller
             ->whereDate('date', $data['date'])
             ->when($data['course'] ?? null, fn ($query, $id) => $query->whereKeyNot($id))
             ->get()
-            ->each(function (Course $c) use (&$events) {
+            ->each(function (Course $c) use (&$events, $applicantId) {
                 $events[] = $this->scheduleEvent($c->start_time, $c->end_time,
-                    '其他排課', $c->name.($c->teacher ? '・'.$c->teacher->name : ''), 'course', false);
+                    '其他排課', $c->name.($c->teacher ? '・'.$c->teacher->name : ''), 'course', false)
+                    // 同一位老師自己的課不用聯絡
+                    + ['contact' => $c->teacher_id === $applicantId ? null : $c->teacherContact()];
             });
 
         usort($events, fn (array $a, array $b) => [$a['start'], $a['end']] <=> [$b['start'], $b['end']]);
@@ -300,9 +305,11 @@ class CourseController extends Controller
             ? ($data['teacher_id'] ?? null)
             : $request->user()->id;
 
-        Course::create($data);
+        $course = Course::create($data);
 
-        return redirect($this->courseListUrl($request))->with('status', '課程已新增。'.$warning);
+        return redirect($this->courseListUrl($request))
+            ->with('status', '課程已新增。'.$warning)
+            ->with('course_conflicts', $this->otherTeachersConflicts($course));
     }
 
     public function edit(Request $request, Course $course)
@@ -328,7 +335,9 @@ class CourseController extends Controller
 
         $course->update($data);
 
-        return redirect($this->courseListUrl($request))->with('status', '課程已更新。'.$warning);
+        return redirect($this->courseListUrl($request))
+            ->with('status', '課程已更新。'.$warning)
+            ->with('course_conflicts', $this->otherTeachersConflicts($course));
     }
 
     public function destroy(Request $request, Course $course)
@@ -428,6 +437,38 @@ class CourseController extends Controller
                 'room_id' => '此教室時段已有已通過的預約（'.Reservation::hhmm($conflict->start_time).'–'.Reservation::hhmm($conflict->end_time).'），請調整課程時間或教室。',
             ]);
         }
+    }
+
+    /**
+     * 同教室、同日期、時段重疊的其他老師課程。志願可以重疊所以不擋，只列出聯絡資訊請老師自行協調。
+     *
+     * @return list<array{course: string, start: string, end: string, contact: array{name: string, email: string, phone: ?string}}>
+     */
+    private function otherTeachersConflicts(Course $course): array
+    {
+        if ($course->room_id === null) {
+            return [];
+        }
+
+        return Course::with('teacher')
+            ->whereKeyNot($course->id)
+            ->where('room_id', $course->room_id)
+            ->whereDate('date', $course->date->toDateString())
+            ->whereNotNull('teacher_id')
+            ->when($course->teacher_id, fn ($query, $id) => $query->where('teacher_id', '!=', $id))
+            ->orderBy('start_time')
+            ->get()
+            ->filter(fn (Course $other) => Reservation::overlaps(
+                $other->start_time, $other->end_time, $course->start_time, $course->end_time,
+            ))
+            ->map(fn (Course $other) => [
+                'course' => $other->name,
+                'start' => Reservation::hhmm($other->start_time),
+                'end' => Reservation::hhmm($other->end_time),
+                'contact' => $other->teacherContact(),
+            ])
+            ->values()
+            ->all();
     }
 
     private function courseListUrl(Request $request): string
