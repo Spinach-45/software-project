@@ -12,6 +12,7 @@
 
 @section('content')
     <h1>課程管理</h1>
+    @include('courses._conflict-notice')
     <nav class="course-navigation" aria-label="課程管理導覽">
         <a class="navigation-button" href="{{ url('/courses') }}">所有課程</a>
         <a class="navigation-button" href="{{ route('courses.create') }}">＋ 新增課程</a>
