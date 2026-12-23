@@ -16,9 +16,9 @@
 
 | 學號 | 姓名 | GitHub 帳號 | 負責項目 |
 |---|---|---|---|
-| 【待填】 | 鍾頌恩 | [Spinach-45](https://github.com/Spinach-45) | 共用帳號、模組二：空間／物品預約借用、部署，並參與模組一與模組三 |
-| 【待填】 | 趙麗珊 | [klarcauw](https://github.com/klarcauw) | 模組一：管院空間查詢 |
-| 【待填】 | 蔡尚恩 | [shawn-tsai](https://github.com/shawn-tsai) | 模組三：志願排課 |
+| 113213016 | 鍾頌恩 | [Spinach-45](https://github.com/Spinach-45) | 共用帳號、模組二：空間／物品預約借用、部署，並參與模組一與模組三 |
+| 112213057 | 趙麗珊 | [klarcauw](https://github.com/klarcauw) | 模組一：管院空間查詢 |
+| 112321022 | 蔡尚恩 | [shawn-tsai](https://github.com/shawn-tsai) | 模組三：志願排課 |
 
 各部分的工作內容與主要檔案：
 
