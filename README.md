@@ -55,10 +55,10 @@ php artisan test
 
 | 模組 | 負責人 | 主要檔案 |
 |---|---|---|
-| 共用：帳號註冊、審核、登入登出 | Ryan Chung | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
-| 模組一：管院空間查詢 | klar | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
-| 模組二：空間/物品預約借用 | Ryan Chung | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
-| 模組三：志願排課 | shawn-tsai | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
+| 共用：帳號註冊、審核、登入登出 | 鍾頌恩 | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
+| 模組一：管院空間查詢 | 趙麗珊、鍾頌恩 | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
+| 模組二：空間/物品預約借用 | 鍾頌恩 | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
+| 模組三：志願排課 | 蔡尚恩、鍾頌恩 | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
 ## 目前進度
 
