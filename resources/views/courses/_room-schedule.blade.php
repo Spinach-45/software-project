@@ -10,6 +10,16 @@
     <p class="js-rs-foot muted"></p>
 </section>
 
+{{-- 送出時若已有其他老師選了同教室同時段，跳出對方的聯絡資訊 --}}
+<dialog class="conflict-dialog" id="conflict-dialog" aria-labelledby="conflict-dialog-title">
+    <h2 id="conflict-dialog-title">這個時段已有其他老師選擇</h2>
+    <div class="js-cd-body"></div>
+    <div class="conflict-dialog-actions">
+        <button type="button" class="js-cd-back">返回修改</button>
+        <button type="button" class="secondary js-cd-submit">仍要送出</button>
+    </div>
+</dialog>
+
 <script>
 (function () {
     var box = document.getElementById('room-schedule');
@@ -22,6 +32,8 @@
     var alertBox = box.querySelector('.js-rs-alert');
     var list = box.querySelector('.js-rs-list');
     var foot = box.querySelector('.js-rs-foot');
+    var teacher = form.querySelector('[name=teacher_id]'); // 只有管理員的表單有
+    var dialog = document.getElementById('conflict-dialog');
     var data = null;
     var request = 0;
 
@@ -34,6 +46,35 @@
 
     function overlaps(e) {
         return e.start < end.value && start.value < e.end;
+    }
+
+    // 選的時段撞到的其他老師課程（同一位老師自己的課沒有 contact）
+    function teacherConflicts() {
+        if (!data || start.value >= end.value) return [];
+        return data.events.filter(function (e) { return e.contact && overlaps(e); });
+    }
+
+    function contactList(events) {
+        var ul = el('ul', 'conflict-contacts');
+        events.forEach(function (e) {
+            var li = el('li');
+            li.appendChild(el('strong', '', e.contact.name));
+            li.appendChild(el('span', 'muted', '（' + e.start + '–' + e.end + '）'));
+            var mail = el('a', '', e.contact.email);
+            mail.href = 'mailto:' + e.contact.email;
+            var line = el('div', '', 'Email：');
+            line.appendChild(mail);
+            li.appendChild(line);
+            line = el('div', '', '電話：' + (e.contact.phone ? '' : '未填寫'));
+            if (e.contact.phone) {
+                var tel = el('a', '', e.contact.phone);
+                tel.href = 'tel:' + e.contact.phone.replace(/[^\d+#]/g, '').replace('#', ',');
+                line.appendChild(tel);
+            }
+            li.appendChild(line);
+            ul.appendChild(li);
+        });
+        return ul;
     }
 
     // 只重畫衝突標示（改時間時不用重新抓資料）
@@ -71,6 +112,14 @@
             alertBox.appendChild(el('div', 'alert success', '選的時段（' + start.value + '–' + end.value + '）沒有和管院課表或已通過的借用衝突。'));
         }
 
+        var others = teacherConflicts();
+        if (others.length) {
+            var notice = el('div', 'alert todo');
+            notice.appendChild(el('div', '', '已有其他老師選了這個時段，請先自行聯絡對方協調：'));
+            notice.appendChild(contactList(others));
+            alertBox.appendChild(notice);
+        }
+
         if (data.week_url) {
             var link = el('a', '', '查看這間教室整週的借用週表');
             link.href = data.week_url;
@@ -90,6 +139,7 @@
         var id = ++request;
         var params = new URLSearchParams({ room_id: room.value, date: date.value });
         if (box.dataset.course) params.set('course', box.dataset.course);
+        if (teacher && teacher.value) params.set('teacher', teacher.value);
 
         fetch(box.dataset.url + '?' + params, { headers: { Accept: 'application/json' } })
             .then(function (r) { if (!r.ok) throw r; return r.json(); })
@@ -110,6 +160,26 @@
     date.addEventListener('change', load);
     start.addEventListener('change', render);
     end.addEventListener('change', render);
+    if (teacher) teacher.addEventListener('change', load);
+
+    form.addEventListener('submit', function (event) {
+        var others = teacherConflicts();
+        // 撞到管院課表或借用時伺服器會擋下，不用先問
+        var blocked = data && data.events.some(function (e) { return e.blocking && overlaps(e); });
+        if (!others.length || blocked || !dialog.showModal) return;
+        event.preventDefault();
+        var body = dialog.querySelector('.js-cd-body');
+        body.innerHTML = '';
+        body.appendChild(el('p', '', data.room + '，' + date.value + ' ' + start.value + '–' + end.value + ' 已經有以下老師選擇，請自行聯絡對方協調：'));
+        body.appendChild(contactList(others));
+        body.appendChild(el('p', 'muted', '志願可以重疊，仍可先送出再協調。'));
+        dialog.showModal();
+    });
+    dialog.querySelector('.js-cd-back').addEventListener('click', function () { dialog.close(); });
+    dialog.querySelector('.js-cd-submit').addEventListener('click', function () {
+        dialog.close();
+        form.submit(); // 不會再觸發 submit 事件
+    });
     load();
 })();
 </script>

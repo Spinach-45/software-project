@@ -169,6 +169,14 @@ button.danger:hover { background: #991b1b; border-color: #991b1b; }
 .rs-item.rs-warn { background: #fff8e1; border-left-color: #e0b400; }
 .rs-time { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .rs-label { color: var(--muted); white-space: nowrap; }
+.conflict-contacts { margin: 8px 0 0; padding-left: 20px; }
+.conflict-contacts li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.conflict-dialog { max-width: 480px; width: calc(100% - 32px); border: 0; border-radius: 8px; padding: 20px 24px; }
+.conflict-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.conflict-dialog h2 { margin-top: 0; font-size: 1.15rem; }
+.conflict-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.conflict-dialog-actions .secondary { background: #fff; color: var(--primary); }
+.conflict-dialog-actions .secondary:hover { background: var(--bg-soft); }
 
 /* 管理員教室表單：設備勾選、平面圖選教室 */
 .equipment-options { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }

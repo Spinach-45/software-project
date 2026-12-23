@@ -20,4 +20,14 @@ class Course extends Model
     {
         return $this->belongsTo(Room::class);
     }
+
+    /**
+     * 衝突時給其他老師看的聯絡資訊，只含姓名、email、電話；還沒指派老師就回傳 null。
+     *
+     * @return array{name: string, email: string, phone: ?string}|null
+     */
+    public function teacherContact(): ?array
+    {
+        return $this->teacher?->only(['name', 'email', 'phone']);
+    }
 }

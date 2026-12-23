@@ -12,6 +12,7 @@
 
 @section('content')
     <h1>{{ $isAdmin ? '所有課程' : '我的課程' }}</h1>
+    @include('courses._conflict-notice')
     <nav class="course-navigation" aria-label="課程導覽">
         <a class="navigation-button" href="{{ route('courses.calendar') }}">查看排課週日曆</a>
         @if (auth()->user()->isTeacher())
