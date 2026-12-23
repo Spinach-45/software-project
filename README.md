@@ -16,18 +16,18 @@
 
 | 學號 | 姓名 | GitHub 帳號 | 負責項目 |
 |---|---|---|---|
-| 【待填】 | 【待填】（Ryan Chung） | [Spinach-45](https://github.com/Spinach-45) | 共用帳號、模組二：空間／物品預約借用、部署 |
-| 【待填】 | 【待填】（klar） | [klarcauw](https://github.com/klarcauw) | 模組一：管院空間查詢 |
-| 【待填】 | 【待填】（shawn） | [shawn-tsai](https://github.com/shawn-tsai) | 模組三：志願排課 |
+| 【待填】 | 鍾頌恩 | [Spinach-45](https://github.com/Spinach-45) | 共用帳號、模組二：空間／物品預約借用、部署，並參與模組一與模組三 |
+| 【待填】 | 趙麗珊 | [klarcauw](https://github.com/klarcauw) | 模組一：管院空間查詢 |
+| 【待填】 | 蔡尚恩 | [shawn-tsai](https://github.com/shawn-tsai) | 模組三：志願排課 |
 
 各部分的工作內容與主要檔案：
 
 | 部分 | 負責人 | 工作內容 | 主要檔案 |
 |---|---|---|---|
-| 共用帳號 | Ryan Chung | 註冊、審核、登入登出、角色權限 | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
-| 模組一：管院空間查詢 | klar | 教室查詢、平面圖、360 全景、管理員維護教室資料 | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
-| 模組二：空間／物品預約借用 | Ryan Chung | 預約表單、週借用表、衝突檢查、審核與借還 | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
-| 模組三：志願排課 | shawn-tsai | 課程新增修改刪除、週日曆、拖拉調整、衝突清單 | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
+| 共用帳號 | 鍾頌恩 | 註冊、審核、登入登出、角色權限 | `app/Http/Controllers/Auth/`、`Admin/UserController.php`、`app/Http/Middleware/EnsureRole.php` |
+| 模組一：管院空間查詢 | 趙麗珊、鍾頌恩 | 教室查詢、平面圖、360 全景、管理員維護教室資料 | `Spaces/SpaceController.php`、`Admin/RoomController.php`、`resources/views/spaces/` |
+| 模組二：空間／物品預約借用 | 鍾頌恩 | 預約表單、週借用表、衝突檢查、審核與借還 | `Reservations/ReservationController.php`、`Admin/ReservationReviewController.php`、`resources/views/reservations/` |
+| 模組三：志願排課 | 蔡尚恩、鍾頌恩 | 課程新增修改刪除、週日曆、拖拉調整、衝突清單 | `Courses/CourseController.php`、`Admin/CourseAdminController.php`、`resources/views/courses/` |
 
 ## 專案內容與功能
 
